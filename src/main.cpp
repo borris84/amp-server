@@ -45,6 +45,7 @@
 #include "service-thread.h"
 #include "MultiRouter.h"
 #include "LineIAX2.h"
+#include "AppAuthValidatorCurl.h"
 #include "LineUsb.h"
 #include "LineSDRC.h"
 #include "Bridge.h"
@@ -275,6 +276,8 @@ int main(int argc, const char** argv) {
     // This is the Line that makes the IAX2 network connection
     LocalRegistryStd locReg;
     LocalAuthenticatorStd locAuth(log);
+    // Validates ASL App Authentication tokens (enabled by the "appAuth" setting)
+    AppAuthValidatorCurl appAuthValidator(log);
     LineIAX2 iax2Channel1(log, traceLog, clock, 1, router, 0, 0, &locReg, 
         &locAuth,
         10, PUBLIC_USER, iaxCallBank, MAX_CALLS);
@@ -304,7 +307,7 @@ int main(int argc, const char** argv) {
     // and applies those changes to everything on the main thread.
     amp::ConfigPoller cfgPoller(log, cfgFileName.c_str(), 
         // This function will be called on any update to the configuration document.
-        [&log, &webUi, &iax2Channel1, &locReg, &locAuth, &radio2, &signalIn3, &signalOut31, 
+        [&log, &webUi, &iax2Channel1, &appAuthValidator, &locReg, &locAuth, &radio2, &signalIn3, &signalOut31, 
         &bridge10, &sdrcLine5,
          iaxPort]
         (const json& cfg) {
@@ -313,7 +316,7 @@ int main(int argc, const char** argv) {
             cout << cfg.dump() << endl;
 
             try {
-                amp::configHandler(log, cfg, webUi, iax2Channel1, locReg, locAuth, radio2, signalIn3, 
+                amp::configHandler(log, cfg, webUi, iax2Channel1, appAuthValidator, locReg, locAuth, radio2, signalIn3, 
                     signalOut31, bridge10, sdrcLine5, iaxPort);
             }
             // ### TODO MORE SPECIFIC

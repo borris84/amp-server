@@ -15,6 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include <stdexcept>
+#include <cstring>
 
 #include "sound-map.h"
 #include "serial-map.h"
@@ -22,6 +23,7 @@
 // amp-core
 #include "WebUi.h"
 #include "LineIAX2.h"
+#include "IAX2Util.h"
 #include "LineUsb.h"
 #include "LineSDRC.h"
 #include "SignalIn.h"
@@ -66,6 +68,7 @@ bool getCfgUint(json cfg, const char* name, std::function<void(unsigned u)> f) {
  * any time that the configuration is changed.
  */
 int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel1, 
+    AppAuthValidator& appAuthValidator, 
     LocalRegistryStd& locReg, LocalAuthenticatorStd& locAuth,
     LineUsb& radio2, SignalIn& signalIn, SignalOut& signalOut, Bridge& bridge10, 
     LineSDRC& sdrcLine5, int iaxPortOverride) {
@@ -122,6 +125,19 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
         iax2Channel1.setPrivateKey(cfg["privateKey"].get<std::string>().c_str());
 
     getCfgString(cfg, "authFile", [&locAuth](const char* c) { locAuth.load(c); });
+
+    // ASL App Authentication (apps such as RepeaterPhone, DVSwitch Mobile).
+    // Opt-in since it allows any validated ASL account to connect.
+    bool appAuth = false;
+    getCfgString(cfg, "appAuth", [&appAuth](const char* c) { appAuth = strcmp(c, "1") == 0; });
+    iax2Channel1.setAppAuthValidator(appAuth ? &appAuthValidator : 0);
+    log.info("App connections %s", appAuth ? "enabled" : "disabled");
+
+    // Optional G.722 CODEC
+    bool g722 = false;
+    getCfgString(cfg, "codecG722", [&g722](const char* c) { g722 = strcmp(c, "1") == 0; });
+    setCodecEnabled(CODECType::IAX2_CODEC_G722, g722);
+    log.info("G.722 CODEC %s", g722 ? "enabled" : "disabled");
 
     int iaxPort = iaxPortOverride;
     if (iaxPort == 0) {

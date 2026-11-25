@@ -119,6 +119,8 @@ add_executable(amp-server
   amp-core/src/Transcoder_SLIN_16K.cpp
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
+  amp-core/src/Transcoder_G722.cpp
+  amp-core/src/AppAuthValidatorCurl.cpp
   amp-core/src/Bridge.cpp
   amp-core/src/BridgeCall.cpp
   amp-core/src/BridgeIn.cpp
@@ -173,6 +175,8 @@ add_executable(amp-server
   g726-codec/src/g711.c
   g726-codec/src/g72x.c
   g726-codec/src/g726_32.c
+  libg722/g722_encode.c
+  libg722/g722_decode.c
   # Here is where the WWW resources are added to the binary
   ${OBJECT0}
   ${OBJECT1}
@@ -222,6 +226,7 @@ target_include_directories(amp-server PRIVATE
   json/include
   argparse/include
   g726-codec/src
+  libg722
   )
 
 target_link_libraries(amp-server -lasound -lcurl -lusb-1.0)
@@ -418,6 +423,8 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/Transcoder_SLIN_16K.cpp
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
+  amp-core/src/Transcoder_G722.cpp
+  amp-core/src/AppAuthValidatorCurl.cpp
   amp-core/src/Bridge.cpp
   amp-core/src/BridgeCall.cpp
   amp-core/src/BridgeIn.cpp
@@ -474,6 +481,8 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   g726-codec/src/g711.c
   g726-codec/src/g72x.c
   g726-codec/src/g726_32.c
+  libg722/g722_encode.c
+  libg722/g722_decode.c
 )
 # NOTE: Compiler optimizations are turned on
 target_compile_options(unit-test PRIVATE -Wall -Wpedantic -g -O3 -mtune=native)
@@ -496,6 +505,7 @@ target_include_directories(unit-test PRIVATE
   json/include
   argparse/include
   g726-codec/src
+  libg722
   )
 target_link_libraries(unit-test -lasound -lcurl -lusb-1.0)
 
