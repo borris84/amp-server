@@ -241,6 +241,19 @@ changing them (the Configuration page keeps them when it saves). Building the
 server needs `libmp3lame-dev` and `libshout3-dev`; without them the server still 
 builds, with streaming left out.
 
+Changing What The Parrot Says
+=============================
+
+The server's parrot (DTMF *76) says something about a caller's recording and then
+plays it back. What it says can be changed with a JSON file: the words, the order, 
+lists of phrases that it picks from at random, and where the recording is played.
+Put the name of the file in the configuration file as `"parrotSummaryFile"`. It is read 
+again whenever it is saved. The format is described in the asl-parrot project's 
+[docs/parrot-summary.md](https://github.com/borris84/asl-parrot/blob/codec-64bit/docs/parrot-summary.md)
+(with an example in `etc/parrot-summary.example.json`). `"parrotSpeakDelayMs"` (default
+500) is how long the parrot waits after it starts transmitting before it speaks, for 
+radios that need a moment to key up. These are read when the server starts.
+
 Setup/Configuration (Linux)
 ===========================
 

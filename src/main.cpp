@@ -308,6 +308,34 @@ int main(int argc, const char** argv) {
     router.addRoute(&bridge10, 10);
     bridge10.setStats(&statsCounters);
 
+    // What the parrot (*76) says after a recording, and how long it waits before it 
+    // speaks (parrotSummaryFile and parrotSpeakDelayMs in the configuration file, or
+    // AMP_PARROT_SUMMARY_FILE and AMP_PARROT_SPEAK_DELAY_MS). The summary file is read 
+    // again when it changes.
+    {
+        json parrotCfg = json::object();
+        try {
+            ifstream cf(cfgFileName);
+            parrotCfg = json::parse(cf);
+        } catch (std::exception& ex) {
+            log.error("Unable to read the parrot settings: %s", ex.what());
+        }
+        std::string file = getenv("AMP_PARROT_SUMMARY_FILE") ? getenv("AMP_PARROT_SUMMARY_FILE") : "";
+        if (parrotCfg.contains("parrotSummaryFile") && parrotCfg["parrotSummaryFile"].is_string())
+            file = parrotCfg["parrotSummaryFile"].get<std::string>();
+        bridge10.setParrotSummaryFile(file.c_str());
+        int delayMs = getenv("AMP_PARROT_SPEAK_DELAY_MS") ? atoi(getenv("AMP_PARROT_SPEAK_DELAY_MS")) : -1;
+        if (parrotCfg.contains("parrotSpeakDelayMs")) {
+            const json& d = parrotCfg["parrotSpeakDelayMs"];
+            delayMs = d.is_string() ? atoi(d.get<std::string>().c_str()) : 
+                d.is_number_integer() ? d.get<int>() : delayMs;
+        }
+        if (delayMs >= 0) {
+            bridge10.setParrotSpeakDelayMs((unsigned)delayMs);
+            log.info("Parrot waits %d ms before it speaks", delayMs);
+        }
+    }
+
     // Icecast streams of the audio of the node (icecast<n>... in the configuration
     // file). They are set up when the server starts, so changes to them need a 
     // restart.

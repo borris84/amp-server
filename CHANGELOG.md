@@ -32,6 +32,11 @@ Unix socket (`--controlsocket`, `AMP_CONTROL_SOCKET`, default
 * The parrot (DTMF *76) says when a recording has a PL tone (CTCSS) or a DCS code
 under the audio, and which one: it is often the loudest thing in the recording and 
 makes the levels read high.
+* The parrot (DTMF *76): what it says after a recording can be changed with a JSON file 
+(`parrotSummaryFile` in the configuration file: the words, the order, phrases picked at 
+random, where the recording goes). It no longer says "Playback". `parrotSpeakDelayMs` is how 
+long it waits after it starts transmitting before it speaks (default 500). See asl-parrot's 
+docs/parrot-summary.md.
 * Builds need libopus (`libopus-dev`); installs need `libopus0`.
 
 ## 20260626
