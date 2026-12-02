@@ -111,6 +111,9 @@ add_executable(amp-server
   amp-core/src/SubAudibleDetector.cpp
   amp-core/src/ParrotSummary.cpp
   amp-core/src/WavArchive.cpp
+  amp-core/src/SquelchTrim.cpp
+  amp-core/src/PlaybackQueue.cpp
+  amp-core/src/AudioFile.cpp
   amp-core/src/LineSDRC.cpp
   amp-core/src/IAX2FrameFull.cpp
   amp-core/src/IAX2Util.cpp
@@ -451,6 +454,9 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/SubAudibleDetector.cpp
   amp-core/src/ParrotSummary.cpp
   amp-core/src/WavArchive.cpp
+  amp-core/src/SquelchTrim.cpp
+  amp-core/src/PlaybackQueue.cpp
+  amp-core/src/AudioFile.cpp
   amp-core/src/LineSDRC.cpp
   amp-core/src/IAX2FrameFull.cpp
   amp-core/src/IAX2Util.cpp
