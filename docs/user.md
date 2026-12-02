@@ -197,6 +197,50 @@ two connections that talk for 10 seconds at once count as 20 seconds. The full
 report goes out every 180 seconds, or every `aslStatIntervalSec` seconds if
 that is in the configuration file.
 
+Streaming To Icecast
+====================
+
+The server can stream what it hears (everyone who is talking, mixed) to one or
+more Icecast servers as MP3. Each stream has its own settings, so you can send 
+a low quality feed to Broadcastify and a high quality one to your own Icecast 
+server at the same time. A stream is configured with settings in the configuration 
+file (`~/amp-server.json`) whose names start with `icecast1`, `icecast2`, ... 
+up to `icecast8`. A stream is on when it has a host:
+
+    "icecast1Host": "icecast.example.com",
+    "icecast1Port": "8000",
+    "icecast1Mount": "/node.mp3",
+    "icecast1User": "source",
+    "icecast1Password": "changeme",
+    "icecast1Channels": "2",
+    "icecast1Bitrate": "128",
+    "icecast1Name": "My node",
+
+    "icecast2Host": "audio1.broadcastify.com",
+    "icecast2Port": "80",
+    "icecast2Mount": "/yourmount",
+    "icecast2Password": "changeme",
+    "icecast2Rate": "8000",
+    "icecast2Channels": "1",
+    "icecast2Bitrate": "16"
+
+(The second one is what Broadcastify asks for: 8 kHz mono MP3 at 16 kbps. Use the
+server, port, mount and password from your Broadcastify feed page.) The other
+settings are `Rate` (48000, the default, 16000 or 8000), `Channels` (1, the 
+default, or 2), `Bitrate` (kbps, default 64), `Protocol` (`HTTP` by default, or 
+`XAUDIOCAST` or `ICY`), `Tls` (`ON` for https), `Description`, `Genre`, `Url` and 
+`Public` (`ON`/`OFF`).
+
+In stereo the first caller is in the centre, the second is 100% left, the third 
+100% right, the fourth 50% left, the fifth 50% right, then 33% left and right,
+and so on: the more callers, the closer to the centre. A limiter at -0.1 dBFS 
+keeps the sum from clipping. The server keeps each stream connected: if the 
+Icecast server is down or drops the stream it is retried quietly until it comes 
+back. These settings are read when the server starts, so restart it after 
+changing them (the Configuration page keeps them when it saves). Building the
+server needs `libmp3lame-dev` and `libshout3-dev`; without them the server still 
+builds, with streaming left out.
+
 Setup/Configuration (Linux)
 ===========================
 

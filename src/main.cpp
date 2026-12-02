@@ -24,6 +24,8 @@
 #include <syslog.h>
 #include <iostream>
 #include <ctime>
+#include <map>
+#include <fstream>
 
 // 3rd party HTTP/HTTPS client
 #include <curl/curl.h>
@@ -51,6 +53,9 @@
 #include "Bridge.h"
 #include "NodeControl.h"
 #include "StatsCounters.h"
+#ifdef AMP_ICECAST
+#include "StreamService.h"
+#endif
 #include "BridgeCall.h"
 #include "WebUi.h"
 #include "ConfigPoller.h"
@@ -92,6 +97,42 @@ static amp::StatsCounters statsCounters;
 static LineIAX2::Call iaxCallBank[MAX_CALLS];
 // Space for holding a bit of log history to drive the log display on the web UI
 static char logBufferSpace[80 * 2048];
+
+#ifdef AMP_ICECAST
+/**
+ * The Icecast settings are in the configuration file as icecast<n><Setting>
+ * (ex: icecast1Host, icecast1Password, icecast2Rate). They are the same as the
+ * AMP_ICECAST_<n>_<SETTING> environment variables of the other programs, which 
+ * are used for anything that isn't in the file.
+ */
+static std::map<std::string, std::string> icecastSettings(const json& cfg) {
+    static const char* NAMES[] = { "HOST", "PORT", "MOUNT", "USER", "PASSWORD", "PROTOCOL", 
+        "TLS", "RATE", "CHANNELS", "BITRATE", "NAME", "DESCRIPTION", "GENRE", "URL", "PUBLIC" };
+    std::map<std::string, std::string> result;
+    for (unsigned n = 1; n <= amp::StreamService::MAX_STREAMS; n++) {
+        for (const char* name : NAMES) {
+            std::string env = "AMP_ICECAST_" + std::to_string(n) + "_" + name;
+            // icecast1Host: first letter up, the rest down
+            std::string key = "icecast" + std::to_string(n) + name;
+            for (unsigned i = 9; i < key.length(); i++)
+                key[i] = tolower(key[i]);
+            if (cfg.contains(key)) {
+                const json& v = cfg[key];
+                if (v.is_string())
+                    result[env] = v.get<std::string>();
+                else if (v.is_number_integer())
+                    result[env] = std::to_string(v.get<long long>());
+                else if (v.is_boolean())
+                    result[env] = v.get<bool>() ? "ON" : "OFF";
+            }
+            else if (getenv(env.c_str()) != 0) {
+                result[env] = getenv(env.c_str());
+            }
+        }
+    }
+    return result;
+}
+#endif
 
 int main(int argc, const char** argv) {
 
@@ -266,6 +307,33 @@ int main(int argc, const char** argv) {
         0, 0, 0, 1, LINE_ID_STATS, LINE_ID_TTS_SIMPLE, callBank, MAX_CALLS);
     router.addRoute(&bridge10, 10);
     bridge10.setStats(&statsCounters);
+
+    // Icecast streams of the audio of the node (icecast<n>... in the configuration
+    // file). They are set up when the server starts, so changes to them need a 
+    // restart.
+#ifdef AMP_ICECAST
+    amp::StreamService streams(log);
+    {
+        json streamCfg = json::object();
+        try {
+            ifstream cf(cfgFileName);
+            streamCfg = json::parse(cf);
+        } catch (std::exception& ex) {
+            log.error("Unable to read the Icecast settings: %s", ex.what());
+        }
+        const auto settings = icecastSettings(streamCfg);
+        std::vector<std::string> errors;
+        auto configs = amp::StreamService::parseConfig(
+            [&settings](const char* name) -> const char* { 
+                auto it = settings.find(name); 
+                return it == settings.end() ? nullptr : it->second.c_str(); 
+            }, "Ampersand Server", errors);
+        for (const auto& e : errors)
+            log.error("%s", e.c_str());
+        if (streams.configure(configs) > 0)
+            bridge10.setTap(streams.tap());
+    }
+#endif
 
     // The socket that scripts use to ask this node questions (amp-server-rx). The
     // node number comes from the configuration.

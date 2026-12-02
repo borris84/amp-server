@@ -16,6 +16,13 @@ an unkey are reported right away, as on ASL, and the node list is kept current.
 These are counted per connection, not in real time: two connections talking 
 for 10 seconds at once count as 20 seconds. `aslStatIntervalSec` in the 
 configuration file sets how often the full report goes (default 180).
+* Icecast streaming of the audio of the node: MP3 at a configurable bit rate, 
+mono or stereo, at 48, 16 or 8 kHz (16 kbps/8 kHz mono for Broadcastify), several 
+streams at once, each kept connected quietly. Stereo places callers by 
+connection order, and a -0.1 dBFS limiter protects the stream from clipping. 
+Settings are `icecast<n>...` in the configuration file (see docs/user.md) and 
+are read at startup. Builds need `libmp3lame-dev` and `libshout3-dev` (without
+them streaming is left out).
 * Local commands for scripts, like `asterisk -rx` with app_rpt: 
 `amp-server-rx "rpt show variables <node>"` (the `RPT_RXKEYED`, `RPT_TXKEYED`,
 `RPT_LINKS`, `RPT_NUMLINKS`, `RPT_ALINKS`, `RPT_NUMALINKS`, `RPT_ETXKEYED` and 

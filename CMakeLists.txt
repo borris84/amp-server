@@ -235,6 +235,29 @@ target_include_directories(amp-server PRIVATE
 
 target_link_libraries(amp-server -lasound -lcurl -lusb-1.0 -lopus)
 
+# Icecast streaming: MP3 (LAME) to an Icecast server (libshout). It's optional,
+# without these libraries the server builds but can't stream. On Debian: 
+# apt install libmp3lame-dev libshout3-dev
+find_library(AMP_LAME_LIB mp3lame HINTS /opt/homebrew/lib /usr/local/lib)
+find_library(AMP_SHOUT_LIB shout HINTS /opt/homebrew/lib /usr/local/lib)
+find_path(AMP_LAME_INCLUDE lame/lame.h HINTS /opt/homebrew/include /usr/local/include)
+find_path(AMP_SHOUT_INCLUDE shout/shout.h HINTS /opt/homebrew/include /usr/local/include)
+if (AMP_LAME_LIB AND AMP_SHOUT_LIB AND AMP_LAME_INCLUDE AND AMP_SHOUT_INCLUDE)
+  message(STATUS "Icecast streaming enabled")
+  target_sources(amp-server PRIVATE
+    amp-core/src/StreamMixer.cpp
+    amp-core/src/StreamConfig.cpp
+    amp-core/src/StreamService.cpp
+    amp-core/src/Mp3Encoder.cpp
+    amp-core/src/Mp3Stream.cpp
+  )
+  target_compile_definitions(amp-server PRIVATE AMP_ICECAST)
+  target_include_directories(amp-server PRIVATE ${AMP_LAME_INCLUDE} ${AMP_SHOUT_INCLUDE})
+  target_link_libraries(amp-server ${AMP_LAME_LIB} ${AMP_SHOUT_LIB})
+else()
+  message(STATUS "Icecast streaming disabled (libmp3lame and libshout not found)")
+endif()
+
 # The command that local scripts use to ask the server questions (like
 # "asterisk -rx" with app_rpt): amp-server-rx "rpt show variables <node>"
 add_executable(amp-server-rx amp-core/src/tools/amp-rx.cpp)
