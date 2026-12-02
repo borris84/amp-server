@@ -120,6 +120,7 @@ add_executable(amp-server
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
   amp-core/src/Transcoder_G722.cpp
+  amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp
   amp-core/src/Bridge.cpp
   amp-core/src/BridgeCall.cpp
@@ -229,7 +230,7 @@ target_include_directories(amp-server PRIVATE
   libg722
   )
 
-target_link_libraries(amp-server -lasound -lcurl -lusb-1.0)
+target_link_libraries(amp-server -lasound -lcurl -lusb-1.0 -lopus)
 
 # CPPCHECK
 #set_target_properties(amp-server PROPERTIES CXX_CPPCHECK "${CPPCHECK_PATH};--enable=warning")
@@ -424,6 +425,7 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
   amp-core/src/Transcoder_G722.cpp
+  amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp
   amp-core/src/Bridge.cpp
   amp-core/src/BridgeCall.cpp
@@ -507,7 +509,7 @@ target_include_directories(unit-test PRIVATE
   g726-codec/src
   libg722
   )
-target_link_libraries(unit-test -lasound -lcurl -lusb-1.0)
+target_link_libraries(unit-test -lasound -lcurl -lusb-1.0 -lopus)
 
 # ----- DECTalk Library -----
 

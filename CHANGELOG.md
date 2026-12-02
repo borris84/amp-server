@@ -1,5 +1,15 @@
 # Change Log
 
+## Unreleased (borris84 fork)
+
+* Optional CODECs on the configuration page, all off by default: G.722,
+Opus (48 kHz, up to 20 kHz audio) and 48K linear (only usable with other
+Ampersand nodes that support it; ~800 kbps each way per call). Preference
+order is 48K linear, Opus, 16K linear, G.722, 8K linear, mu-law, G.726.
+* Packet loss concealment for 48K linear.
+* App connections (ASL App Authentication) setting on the configuration page.
+* Builds need libopus (`libopus-dev`); installs need `libopus0`.
+
 ## 20260626
 
 * Silence compiler warnings on DecTalk library.

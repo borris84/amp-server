@@ -51,7 +51,7 @@ Installation Instructions (Linux)
 
 Install required packages:
 
-    sudo apt install wget net-tools libcurl4-gnutls-dev
+    sudo apt install wget net-tools libcurl4-gnutls-dev libopus0
 
 An adjustment needs to be made to allow non-root users to access the HID interfaces. This is relevant to the COS/PTT signals. Create /etc/udev/rules.d/99-mydevice.rules with this contents:
 

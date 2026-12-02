@@ -139,6 +139,19 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
     setCodecEnabled(CODECType::IAX2_CODEC_G722, g722);
     log.info("G.722 CODEC %s", g722 ? "enabled" : "disabled");
 
+    // Optional Opus (48 kHz) CODEC
+    bool opus = false;
+    getCfgString(cfg, "codecOpus", [&opus](const char* c) { opus = strcmp(c, "1") == 0; });
+    setCodecEnabled(CODECType::IAX2_CODEC_OPUS, opus);
+    log.info("Opus CODEC %s", opus ? "enabled" : "disabled");
+
+    // Optional 48K linear CODEC. Only other Ampersand nodes can use it 
+    // (Asterisk/ASL3 has no IAX slin48). ~800 kbps each way per call.
+    bool slin48 = false;
+    getCfgString(cfg, "codecSlin48", [&slin48](const char* c) { slin48 = strcmp(c, "1") == 0; });
+    setCodecEnabled(CODECType::IAX2_CODEC_SLIN_48K, slin48);
+    log.info("48K linear CODEC %s", slin48 ? "enabled" : "disabled");
+
     int iaxPort = iaxPortOverride;
     if (iaxPort == 0) {
         if (!cfg["iaxPort"].is_string())
