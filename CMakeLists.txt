@@ -113,6 +113,9 @@ add_executable(amp-server
   amp-core/src/IAX2Util.cpp
   amp-core/src/RegisterTask.cpp
   amp-core/src/StatsTask.cpp
+  amp-core/src/ControlServer.cpp
+  amp-core/src/NodeCommands.cpp
+  amp-core/src/NodeControl.cpp
   amp-core/src/ManagerTask.cpp
   amp-core/src/Transcoder_G711_ULAW.cpp
   amp-core/src/Transcoder_SLIN_48K.cpp
@@ -231,6 +234,12 @@ target_include_directories(amp-server PRIVATE
   )
 
 target_link_libraries(amp-server -lasound -lcurl -lusb-1.0 -lopus)
+
+# The command that local scripts use to ask the server questions (like
+# "asterisk -rx" with app_rpt): amp-server-rx "rpt show variables <node>"
+add_executable(amp-server-rx amp-core/src/tools/amp-rx.cpp)
+target_compile_definitions(amp-server-rx PRIVATE AMP_RX_NAME="amp-server-rx" 
+  AMP_RX_SOCKET="/run/amp-server/control.sock")
 
 # CPPCHECK
 #set_target_properties(amp-server PROPERTIES CXX_CPPCHECK "${CPPCHECK_PATH};--enable=warning")

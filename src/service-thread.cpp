@@ -67,7 +67,7 @@ namespace kc1fsz {
  * @param reqQueue A queue of inbound requests from other threads.
  */
 void serviceThread(const std::string* cfgFileName, kc1fsz::Log* loga,
-    const char* version, copyableatomic<std::string>* pokeAddr,
+    const char* version, StatsCounters* counters, copyableatomic<std::string>* pokeAddr,
     threadsafequeue2<MessageCarrier>* reqQueue) {
 
     Log& log = *loga;
@@ -87,6 +87,7 @@ void serviceThread(const std::string* cfgFileName, kc1fsz::Log* loga,
 
     // This task is responsible for periodically re-posting the node's statistics
     StatsTask statsTask(log, clock, version);
+    statsTask.setCounters(counters);
 
     // This timer task checks for messages on the request queue 
     // and distributes them appropriately.
@@ -106,6 +107,12 @@ void serviceThread(const std::string* cfgFileName, kc1fsz::Log* loga,
     amp::ConfigPoller cfgPoller(log, cfgFileName->c_str(), 
         // This function will be called on any update to the configuration document.
         [&log, &registerTask, &statsTask](const json& cfg) {
+            // How often the full stats report goes out (optional, seconds, 
+            // ASL itself uses 60 and no less than 30)
+            if (cfg.contains("aslStatIntervalSec") && cfg["aslStatIntervalSec"].is_number_integer() &&
+                cfg["aslStatIntervalSec"].get<int>() >= 5)
+                statsTask.setIntervalMs(cfg["aslStatIntervalSec"].get<int>() * 1000);
+
             try {
                 if (!cfg["aslRegUrl"].is_string())
                     throw invalid_argument("aslRegUrl is missing/invalid");

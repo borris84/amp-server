@@ -49,6 +49,8 @@
 #include "LineUsb.h"
 #include "LineSDRC.h"
 #include "Bridge.h"
+#include "NodeControl.h"
+#include "StatsCounters.h"
 #include "BridgeCall.h"
 #include "WebUi.h"
 #include "ConfigPoller.h"
@@ -84,6 +86,9 @@ static void sigHandler(int sig);
 
 // These are potentially large structure, so keeping it off the stack
 static amp::BridgeCall callBank[MAX_CALLS];
+// What is reported to the ASL stats server and to local scripts (amp-rx). Shared 
+// with the service thread.
+static amp::StatsCounters statsCounters;
 static LineIAX2::Call iaxCallBank[MAX_CALLS];
 // Space for holding a bit of log history to drive the log display on the web UI
 static char logBufferSpace[80 * 2048];
@@ -198,6 +203,12 @@ int main(int argc, const char** argv) {
         .help("IAX port, overrides system configuration");
 
     string callNode;
+    string controlSocket;
+    program.add_argument("--controlsocket")
+        .help("Socket for local scripts (amp-server-rx), default /run/amp-server/control.sock, "
+            "or AMP_CONTROL_SOCKET. OFF turns it off")
+        .store_into(controlSocket);
+
     program.add_argument("--callnode")
         .help("Node to call immediately")
         .store_into(callNode);
@@ -247,13 +258,19 @@ int main(int argc, const char** argv) {
     // Get the service thread running. This handles non-time-sensitive
     // stuff like registration, stats, etc.
     std::thread serviceThread(amp::serviceThread, &cfgFileName, &log, VERSION, 
-        &pokeAddr, &serviceThreadReqQueue);
+        &statsCounters, &pokeAddr, &serviceThreadReqQueue);
 
     // The Bridge is what provides the audio conference capability. The various 
     // Lines connect to the Bridge.
     amp::Bridge bridge10(log, traceLog, clock, router, amp::BridgeCall::Mode::NORMAL, 10, 
         0, 0, 0, 1, LINE_ID_STATS, LINE_ID_TTS_SIMPLE, callBank, MAX_CALLS);
     router.addRoute(&bridge10, 10);
+    bridge10.setStats(&statsCounters);
+
+    // The socket that scripts use to ask this node questions (amp-server-rx). The
+    // node number comes from the configuration.
+    amp::NodeControl control(log, "", statsCounters);
+    control.startFromEnv("/run/amp-server/control.sock", controlSocket);
 
     // This is the Line that connects to the USB sound interface
     LineUsb radio2(log, clock, router, 2, 1, LINE_ID_BRIDGE, Message::UNKNOWN_CALL_ID, 
@@ -314,6 +331,9 @@ int main(int argc, const char** argv) {
 
             log.info("Configuration change detected");
             cout << cfg.dump() << endl;
+
+            if (cfg.contains("node") && cfg["node"].is_string())
+                statsCounters.setNodeNumber(cfg["node"].get<std::string>());
 
             try {
                 amp::configHandler(log, cfg, webUi, iax2Channel1, appAuthValidator, locReg, locAuth, radio2, signalIn3, 

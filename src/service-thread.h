@@ -23,6 +23,7 @@
 #include "kc1fsz-tools/threadsafequeue2.h"
 
 #include "Message.h"
+#include "StatsCounters.h"
 
 namespace kc1fsz {
     namespace amp {
@@ -33,7 +34,7 @@ namespace kc1fsz {
  * into the service thread.
  */
 void serviceThread(const std::string* cfgFileName, kc1fsz::Log* log,
-    const char* version, copyableatomic<std::string>* pokeAddr,
+    const char* version, StatsCounters* counters, copyableatomic<std::string>* pokeAddr,
     threadsafequeue2<MessageCarrier>* reqQueue);
 
     }

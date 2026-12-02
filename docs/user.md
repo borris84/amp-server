@@ -134,6 +134,9 @@ something like this:
     RestartSec=5
     # Change to your id, best not to run as root
     User=bruce
+    # Creates /run/amp-server, where the socket for amp-server-rx goes (see
+    # "Asking The Server Questions From A Script" below)
+    RuntimeDirectory=amp-server
     # Can add an optional password here by including --httppwd "YOURPASSWORD"
     ExecStart=/usr/bin/amp-server
     # Suggested by Tom KJ7T to resolve reboot race condition
@@ -155,6 +158,44 @@ Enable and start the service:
 You can view the log using this command:
 
     journalctl -u amp-server -f
+
+Asking The Server Questions From A Script
+=========================================
+
+Scripts on the same machine can ask the server what it is doing, the same way
+they would use `asterisk -rx` with app_rpt. Copy `amp-server-rx` to `/usr/bin`
+next to the server and run:
+
+    amp-server-rx "rpt show variables 672731"
+    amp-server-rx "rpt stats 672731"
+
+(use your own node number). `rpt show variables` prints `RPT_RXKEYED` (1 while
+any connection is transmitting to the server), `RPT_TXKEYED` (1 while the server
+is sending audio to any connection), `RPT_NUMLINKS`, `RPT_LINKS` (ex: 
+`2,T1234,T5678`), `RPT_NUMALINKS`, `RPT_ALINKS` (ex: `2,1234TK,5678TU`, K = keyed, 
+U = unkeyed), `RPT_ETXKEYED` and `RPT_AUTOPATCHUP` (these two are always 0). 
+`rpt stats` prints the key-ups, TX time, kerchunks, time outs, commands run 
+and the connected nodes. Example:
+
+    if amp-server-rx "rpt show variables 672731" | grep -q "RPT_RXKEYED=1"; then
+        echo "someone is talking"
+    fi
+
+The command talks to a Unix socket, `/run/amp-server/control.sock` by default.
+That directory only exists when the server runs as a service with the
+`RuntimeDirectory` line above. If you run the server by hand, give it a place 
+to put the socket: `amp-server --controlsocket /tmp/amp.sock` and 
+`amp-server-rx -s /tmp/amp.sock "rpt stats 672731"`. The environment variable 
+`AMP_CONTROL_SOCKET` does the same for both, and `OFF` turns the socket off. 
+Only the server's user, its group and root can use it unless you set
+`AMP_CONTROL_SOCKET_MODE=666`.
+
+The statistics that the server reports to the AllStarLink stats server (total 
+key-ups, TX time, kerchunks, time outs, commands run, whether anyone is 
+transmitting) are the same numbers. Each connection is counted separately, so 
+two connections that talk for 10 seconds at once count as 20 seconds. The full
+report goes out every 180 seconds, or every `aslStatIntervalSec` seconds if
+that is in the configuration file.
 
 Setup/Configuration (Linux)
 ===========================

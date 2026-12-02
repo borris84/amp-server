@@ -8,6 +8,20 @@ Ampersand nodes that support it; ~800 kbps each way per call). Preference
 order is 48K linear, Opus, 16K linear, G.722, 8K linear, mu-law, G.726.
 * Packet loss concealment for 48K linear.
 * App connections (ASL App Authentication) setting on the configuration page.
+* The stats report to ASL now has real values for everything that an ASL node
+reports (it sent zeros before): total key-ups, TX time, kerchunks (a transmission
+under half a second), time outs, commands run, whether a connection is 
+transmitting right now and the time since the last key or unkey. A key-up and 
+an unkey are reported right away, as on ASL, and the node list is kept current. 
+These are counted per connection, not in real time: two connections talking 
+for 10 seconds at once count as 20 seconds. `aslStatIntervalSec` in the 
+configuration file sets how often the full report goes (default 180).
+* Local commands for scripts, like `asterisk -rx` with app_rpt: 
+`amp-server-rx "rpt show variables <node>"` (the `RPT_RXKEYED`, `RPT_TXKEYED`,
+`RPT_LINKS`, `RPT_NUMLINKS`, `RPT_ALINKS`, `RPT_NUMALINKS`, `RPT_ETXKEYED` and 
+`RPT_AUTOPATCHUP` variables) and `amp-server-rx "rpt stats <node>"`, over a 
+Unix socket (`--controlsocket`, `AMP_CONTROL_SOCKET`, default 
+`/run/amp-server/control.sock`).
 * Builds need libopus (`libopus-dev`); installs need `libopus0`.
 
 ## 20260626
