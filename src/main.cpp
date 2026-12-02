@@ -334,6 +334,17 @@ int main(int argc, const char** argv) {
             bridge10.setParrotSpeakDelayMs((unsigned)delayMs);
             log.info("Parrot waits %d ms before it speaks", delayMs);
         }
+        // Archive of the audio that callers send to the parrot (off unless "parrotArchive" 
+        // is "ON", or AMP_PARROT_ARCHIVE=ON)
+        std::string archive = getenv("AMP_PARROT_ARCHIVE") ? getenv("AMP_PARROT_ARCHIVE") : "";
+        if (parrotCfg.contains("parrotArchive") && parrotCfg["parrotArchive"].is_string())
+            archive = parrotCfg["parrotArchive"].get<std::string>();
+        if (archive == "ON") {
+            std::string dir = getenv("AMP_PARROT_ARCHIVE_DIR") ? getenv("AMP_PARROT_ARCHIVE_DIR") : "";
+            if (parrotCfg.contains("parrotArchiveDir") && parrotCfg["parrotArchiveDir"].is_string())
+                dir = parrotCfg["parrotArchiveDir"].get<std::string>();
+            bridge10.setParrotArchive(dir.empty() ? "/var/lib/amp-server/archive" : dir.c_str());
+        }
     }
 
     // Icecast streams of the audio of the node (icecast<n>... in the configuration

@@ -37,6 +37,11 @@ makes the levels read high.
 random, where the recording goes). It no longer says "Playback". `parrotSpeakDelayMs` is how 
 long it waits after it starts transmitting before it speaks (default 500). See asl-parrot's 
 docs/parrot-summary.md.
+* The parrot (DTMF *76) can archive the audio that callers send to it (not what it plays
+back): a WAV file for each transmission at the sampling rate of the caller's CODEC, named
+`YYYY-MM-DD-HH-MM-SS-NODE.wav` (the node number, or the call sign of an app). Off by 
+default: `"parrotArchive": "ON"` and `"parrotArchiveDir"` (default `/var/lib/amp-server/archive`) 
+in the configuration file.
 * Builds need libopus (`libopus-dev`); installs need `libopus0`.
 
 ## 20260626

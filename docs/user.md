@@ -241,6 +241,19 @@ changing them (the Configuration page keeps them when it saves). Building the
 server needs `libmp3lame-dev` and `libshout3-dev`; without them the server still 
 builds, with streaming left out.
 
+Archiving What Callers Send To The Parrot
+=========================================
+
+The server's parrot (DTMF *76) can keep the audio that callers send to it (not what the
+parrot plays back). Put `"parrotArchive": "ON"` in the configuration file. A WAV file is
+made for each transmission, in the sampling rate of the caller's CODEC (8000, 16000 or 
+48000 Hz), in the folder `"parrotArchiveDir"` (default `/var/lib/amp-server/archive`; make
+sure that the user the server runs as can write there, or pick another folder). The files are
+named `YYYY-MM-DD-HH-MM-SS-NODE.wav` (local time), where NODE is the caller's node number, 
+or the call sign if the caller is an app. It is off unless you turn it on. Nothing 
+deletes the files: they take about 60 MB an hour of talking at 8 kHz, 115 MB at 16 kHz 
+and 350 MB at 48 kHz. These are read when the server starts.
+
 Changing What The Parrot Says
 =============================
 
