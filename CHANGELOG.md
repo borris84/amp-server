@@ -29,6 +29,9 @@ them streaming is left out).
 `RPT_AUTOPATCHUP` variables) and `amp-server-rx "rpt stats <node>"`, over a 
 Unix socket (`--controlsocket`, `AMP_CONTROL_SOCKET`, default 
 `/run/amp-server/control.sock`).
+* The parrot (DTMF *76) says when a recording has a PL tone (CTCSS) or a DCS code
+under the audio, and which one: it is often the loudest thing in the recording and 
+makes the levels read high.
 * Builds need libopus (`libopus-dev`); installs need `libopus0`.
 
 ## 20260626
