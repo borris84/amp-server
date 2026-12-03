@@ -129,6 +129,7 @@ add_executable(amp-server
   amp-core/src/Transcoder_SLIN_16K.cpp
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
+  amp-core/src/Transcoder_GSM.cpp
   amp-core/src/Transcoder_G722.cpp
   amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp
@@ -247,7 +248,7 @@ target_include_directories(amp-server PRIVATE
   libg722
   )
 
-target_link_libraries(amp-server -lasound -lcurl -lusb-1.0 -lopus)
+target_link_libraries(amp-server -lasound -lcurl -lusb-1.0 -lopus -lgsm)
 
 # Icecast streaming: MP3 (LAME) to an Icecast server (libshout). It's optional,
 # without these libraries the server builds but can't stream. On Debian: 
@@ -476,6 +477,7 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/Transcoder_SLIN_16K.cpp
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
+  amp-core/src/Transcoder_GSM.cpp
   amp-core/src/Transcoder_G722.cpp
   amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp
@@ -569,7 +571,7 @@ target_include_directories(unit-test PRIVATE
   g726-codec/src
   libg722
   )
-target_link_libraries(unit-test -lasound -lcurl -lusb-1.0 -lopus)
+target_link_libraries(unit-test -lasound -lcurl -lusb-1.0 -lopus -lgsm)
 
 # ----- DECTalk Library -----
 
