@@ -10,6 +10,8 @@ chat, `amp-server-rx echolink` commands. Needs libgsm (`libgsm1-dev` to build).
 AllStar callers (`AMP_LISTS_FILE`, default /var/lib/amp-server/lists.json), and
 EchoLink's node's own for EchoLink stations (`AMP_ECHOLINK_LISTS_FILE`, default
 /var/lib/amp-server/echolink-lists.json). Commands go to the node they name.
+* A connected caller or EchoLink station is dropped within a second when its lists stop
+letting it in.
 * Saving the configuration page keeps the settings that aren't on the page (they
 were dropped before).
 * Optional CODECs on the configuration page, all off by default: G.722,

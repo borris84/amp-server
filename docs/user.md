@@ -539,7 +539,9 @@ can be on an internet address.
   node's denylist: `amp-server-rx "database put denylist/1999 3012345 reason"` (1999 being
   EchoLink's node). Your node's lists (`database put denylist/<your node> ...`) are for
   AllStar callers. The files are /var/lib/amp-server/echolink-lists.json and
-  /var/lib/amp-server/lists.json (`AMP_ECHOLINK_LISTS_FILE`, `AMP_LISTS_FILE`).
+  /var/lib/amp-server/lists.json (`AMP_ECHOLINK_LISTS_FILE`, `AMP_LISTS_FILE`). A
+  station or caller that is already connected is dropped within a second when its
+  lists stop letting it in.
 - **Connecting out:** `*3` and a station's node number from the radio (`*33012345`),
   or `amp-server-rx "echolink connect 12345"`.
 - **What's going on:** `amp-server-rx echolink` shows the directory login and who is
