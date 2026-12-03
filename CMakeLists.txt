@@ -130,6 +130,11 @@ add_executable(amp-server
   amp-core/src/Transcoder_SLIN_8K.cpp
   amp-core/src/Transcoder_G726.cpp
   amp-core/src/Transcoder_GSM.cpp
+  amp-core/src/RtcpPackets.cpp
+  amp-core/src/EchoLinkDirectory.cpp
+  amp-core/src/LineEchoLink.cpp
+  amp-core/src/LineLocalLink.cpp
+  amp-core/src/NodeDirectory.cpp
   amp-core/src/Transcoder_G722.cpp
   amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp

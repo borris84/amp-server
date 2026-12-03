@@ -69,8 +69,21 @@
 #include "LocalRegistryStd.h"
 #include "LocalAuthenticatorStd.h"
 #include "config-handler.h"
+#include "EchoLinkDirectory.h"
+#include "LineEchoLink.h"
+#include "LineLocalLink.h"
+#include "NodeLists.h"
+#include "NodeDirectory.h"
+#include "NodeCommands.h"
 
 #define MAX_CALLS (8)
+// EchoLink's own node: the link to the radio's node and the stations
+#define EL_MAX_CALLS (16)
+#define LINE_ID_BRIDGE_EL (11)
+#define LINE_ID_ECHOLINK (21)
+#define LINE_ID_LOCAL_LINK (23)
+// (where EchoLink's node sends its link reports: nobody reports them)
+#define LINE_ID_NOWHERE (98)
 
 using namespace std;
 using namespace kc1fsz;
@@ -91,6 +104,7 @@ static void sigHandler(int sig);
 
 // These are potentially large structure, so keeping it off the stack
 static amp::BridgeCall callBank[MAX_CALLS];
+static amp::BridgeCall elCallBank[EL_MAX_CALLS];
 // What is reported to the ASL stats server and to local scripts (amp-rx). Shared 
 // with the service thread.
 static amp::StatsCounters statsCounters;
@@ -374,9 +388,138 @@ int main(int argc, const char** argv) {
     }
 #endif
 
+    // Who may connect (ASL3's allowlist/denylist, "database put denylist/<node> ..."):
+    // the node's lists are for IAX callers; EchoLink's node has lists of its own
+    // ("database put denylist/<EchoLink's node> ...")
+    amp::NodeLists lists, elLists;
+    {
+        const char* f = getenv("AMP_LISTS_FILE");
+        string err;
+        if (!lists.load(f && f[0] ? f : "/var/lib/amp-server/lists.json", err))
+            log.error("Lists not loaded: %s", err.c_str());
+        bridge10.setLists(&lists);
+    }
+
+    // EchoLink: stations are calls into a node of their own ("echolinkNode"), which
+    // is always linked to the radio's node. The settings are in the configuration
+    // (the EchoLink section of the web page); the node needs a restart to change.
+    json elCfg = json::object();
+    try {
+        ifstream cf(cfgFileName);
+        elCfg = json::parse(cf);
+    } catch (std::exception& ex) {
+    }
+    auto cfgStr = [](const json& c, const char* k, const char* d = "") {
+        if (c.contains(k) && c[k].is_string()) return c[k].get<std::string>();
+        if (c.contains(k) && c[k].is_number_integer()) return std::to_string(c[k].get<int>());
+        return std::string(d);
+    };
+    const string elNode = cfgStr(elCfg, "echolinkEnable") == "ON" ? cfgStr(elCfg, "echolinkNode") : "";
+    const string radioNode = cfgStr(elCfg, "node");
+    amp::Bridge bridgeEL(log, traceLog, clock, router, amp::BridgeCall::Mode::NORMAL, LINE_ID_BRIDGE_EL,
+        0, 0, 0, 1, LINE_ID_NOWHERE, 0, elCallBank, EL_MAX_CALLS);
+    amp::StatsCounters elStats;
+    amp::EchoLinkDirectory echoDir(log);
+    amp::LineEchoLink echoLine(log, clock, LINE_ID_ECHOLINK, router, LINE_ID_BRIDGE_EL, echoDir, &elLists);
+    amp::LineLocalLink localLink(log, clock, LINE_ID_LOCAL_LINK, router, LINE_ID_BRIDGE, radioNode,
+        LINE_ID_BRIDGE_EL, elNode.empty() ? "0" : elNode);
+    bool echoOn = false;
+    string echoApplied;
+    // (applied at the start and when the configuration changes)
+    auto applyEchoLink = [&](const json& c) {
+        if (elNode.empty())
+            return;
+        const string envServers = getenv("AMP_ECHOLINK_SERVERS") ? getenv("AMP_ECHOLINK_SERVERS") : "";
+        const string servers = !envServers.empty() ? envServers : cfgStr(c, "echolinkServers",
+            "naeast.echolink.org,nasouth.echolink.org,servers.echolink.org,backup.echolink.org");
+        amp::LineEchoLink::Config lc;
+        lc.call = cfgStr(c, "echolinkCall");
+        lc.name = "Ampersand";
+        lc.node = elNode;
+        lc.info = cfgStr(c, "echolinkInfo");
+        lc.maxStations = (unsigned)std::max(1, std::min(EL_MAX_CALLS - 1, atoi(cfgStr(c, "echolinkMax", "5").c_str())));
+        lc.bindAddr = getenv("AMP_ECHOLINK_BIND") ? getenv("AMP_ECHOLINK_BIND") : "";
+        lc.audioPort = atoi(cfgStr(c, "echolinkPort", "5198").c_str());
+        const string password = cfgStr(c, "echolinkPassword");
+        const string location = cfgStr(c, "echolinkLocation", "Ampersand node");
+        const string key = lc.call + "|" + password + "|" + location + "|" + lc.info + "|" +
+            to_string(lc.maxStations) + "|" + to_string(lc.audioPort) + "|" + servers;
+        if (key == echoApplied)
+            return;
+        echoApplied = key;
+        if (cfgStr(c, "echolinkNode") != elNode || cfgStr(c, "echolinkEnable") != "ON")
+            log.info("EchoLink: turning it on or off, or another node, takes a restart");
+        if (lc.call.empty() || password.empty()) {
+            log.error("EchoLink needs a call sign and a password: no EchoLink");
+            return;
+        }
+        vector<string> list;
+        {
+            string t;
+            for (char ch : servers + ",") {
+                if (ch == ',' || ch == ' ') { if (!t.empty()) list.push_back(t); t.clear(); }
+                else t += ch;
+            }
+        }
+        echoDir.stop();
+        echoDir.configure(lc.call, password, location, list,
+            getenv("AMP_ECHOLINK_DIR_PORT") ? atoi(getenv("AMP_ECHOLINK_DIR_PORT")) : 5200, 600);
+        echoOn = echoLine.open(lc) == 0;
+        if (echoOn)
+            echoDir.start();
+        else
+            log.error("EchoLink not started (ports %d/%d in use?)", lc.audioPort, lc.audioPort + 1);
+    };
+    if (!elNode.empty()) {
+        if (elNode == radioNode)
+            log.error("EchoLink's node (echolinkNode) must be another number than the node");
+        router.addRoute(&bridgeEL, LINE_ID_BRIDGE_EL);
+        router.addRoute(&echoLine, LINE_ID_ECHOLINK);
+        router.addRoute(&localLink, LINE_ID_LOCAL_LINK);
+        bridgeEL.setLocalNodeNumber(elNode.c_str());
+        bridgeEL.setStats(&elStats);
+        elStats.setNodeNumber(elNode);
+        {
+            const char* f = getenv("AMP_ECHOLINK_LISTS_FILE");
+            string err;
+            if (!elLists.load(f && f[0] ? f : "/var/lib/amp-server/echolink-lists.json", err))
+                log.error("EchoLink's lists not loaded: %s", err.c_str());
+            // (read again when the file changes)
+            bridgeEL.setLists(&elLists);
+            log.info("EchoLink's node %s: %u allowed, %u denied", elNode.c_str(),
+                (unsigned)elLists.get("allowlist").size(), (unsigned)elLists.get("denylist").size());
+        }
+        bridgeEL.setEchoLinkLine(LINE_ID_ECHOLINK);
+        // (*3 and an EchoLink number on the radio: the station joins EchoLink's node)
+        bridge10.setEchoLinkLine(LINE_ID_ECHOLINK);
+        applyEchoLink(elCfg);
+        localLink.start();
+    }
+
     // The socket that scripts use to ask this node questions (amp-server-rx). The
     // node number comes from the configuration.
     amp::NodeControl control(log, "", statsCounters);
+    control.setLists(&lists);
+    // EchoLink's node has commands of its own (its lists, its stats); a command
+    // goes to the node it names
+    const bool socketAllows = amp::NodeControl::modeAllowsChanges(amp::NodeControl::modeFromEnv(log));
+    amp::NodeCommands elCommands(elNode, elStats, time(nullptr));
+    amp::NodeDirectory directory;
+    if (!elNode.empty()) {
+        elCommands.setLists(&elLists, socketAllows);
+        const string help =
+            "echolink [status]               EchoLink: the directory, who is connected\n"
+            "echolink find <number|call>     Look a station up in the directory\n"
+            "echolink connect <number|call>  Connect to a station\n"
+            "echolink drop <number|call>     Drop a station\n"
+            "echolink chat <text>            Send text to the stations\n";
+        auto ext = [&echoLine](const vector<string>& w, bool canChange) { return echoLine.command(w, canChange); };
+        control.commands().addExtension("echolink", help, ext);
+        elCommands.addExtension("echolink", help, ext);
+        directory.add(radioNode, &control.commands(), &statsCounters);
+        directory.add(elNode, &elCommands, &elStats);
+        control.setDispatcher([&directory](const string& line) { return directory.execute(line); });
+    }
     control.startFromEnv("/run/amp-server/control.sock", controlSocket);
 
     // This is the Line that connects to the USB sound interface
@@ -406,6 +549,10 @@ int main(int argc, const char** argv) {
         &locAuth,
         10, PUBLIC_USER, iaxCallBank, MAX_CALLS);
     router.addRoute(&iax2Channel1, 1);
+    // The allow/deny lists decide who may connect
+    iax2Channel1.setAdmission([&lists](const string&, bool app, const string& who, string& why) {
+        return lists.admits(app, who, why);
+    });
     if (program["--trace"] == true)
         iax2Channel1.setTrace(true);
     if (program["--capture"] == true)
@@ -432,7 +579,7 @@ int main(int argc, const char** argv) {
     amp::ConfigPoller cfgPoller(log, cfgFileName.c_str(), 
         // This function will be called on any update to the configuration document.
         [&log, &webUi, &iax2Channel1, &appAuthValidator, &locReg, &locAuth, &radio2, &signalIn3, &signalOut31, 
-        &bridge10, &sdrcLine5,
+        &bridge10, &sdrcLine5, &applyEchoLink,
          iaxPort]
         (const json& cfg) {
 
@@ -451,6 +598,7 @@ int main(int argc, const char** argv) {
                 log.error("Failed to process configuration change %s", ex.what());
                 return;
             }
+            applyEchoLink(cfg);
         },
         // This function will be called once on startup
         [&log, &iax2Channel1, &callNode]
@@ -488,9 +636,14 @@ int main(int argc, const char** argv) {
     router.addRoute(&ttsSimple19, LINE_ID_TTS_SIMPLE);
 
     // Setup the EventLoop with all of the tasks that need to be run on this thread
-    Runnable2* tasks[] = { &bridge10, &radio2, &iax2Channel1, &signalIn3, &signalOut31, &webUi, 
+    vector<Runnable2*> tasks = { &bridge10, &radio2, &iax2Channel1, &signalIn3, &signalOut31, &webUi, 
         &cfgPoller, &timer1, &statusPoller, &ttsSimple19, &router };
-    EventLoop::run(log, clock, 0, 0, tasks, std::size(tasks), nullptr, true);
+    if (!elNode.empty()) {
+        tasks.push_back(&bridgeEL);
+        tasks.push_back(&echoLine);
+        tasks.push_back(&localLink);
+    }
+    EventLoop::run(log, clock, 0, 0, tasks.data(), tasks.size(), nullptr, true);
 
     // #### TODO: At the moment there is no clean way to get out of the loop
 

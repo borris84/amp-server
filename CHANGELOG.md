@@ -2,6 +2,16 @@
 
 ## Unreleased (borris84 fork)
 
+* EchoLink (the EchoLink section of the configuration page): stations connect to a
+node of their own, always linked to the node; directory login, stations checked
+against the directory and the allow/deny lists, several at once, *3 to connect out,
+chat, `amp-server-rx echolink` commands. Needs libgsm (`libgsm1-dev` to build).
+* Allow/deny lists (ASL3's `database put allowlist/<node>` ...): the node's for
+AllStar callers (`AMP_LISTS_FILE`, default /var/lib/amp-server/lists.json), and
+EchoLink's node's own for EchoLink stations (`AMP_ECHOLINK_LISTS_FILE`, default
+/var/lib/amp-server/echolink-lists.json). Commands go to the node they name.
+* Saving the configuration page keeps the settings that aren't on the page (they
+were dropped before).
 * Optional CODECs on the configuration page, all off by default: G.722,
 Opus (48 kHz, up to 20 kHz audio) and 48K linear (only usable with other
 Ampersand nodes that support it; ~800 kbps each way per call). Preference

@@ -511,6 +511,41 @@ to install this using sudo apt install pavucontrol.)
 * Find your USB audio device.
 * Select the "Off" profile on the drop-down menu.
 
+# EchoLink
+
+EchoLink stations can connect to your node. They come in on a node of their own (a
+private node number such as 1999, which you pick), and that node is always linked to
+your node, so everybody hears everybody. Set it up in the **EchoLink** section of the
+configuration page:
+
+- **EchoLink:** On. Turning it on or off, or another node number, takes a restart of
+  the server; the other settings take effect when you save.
+- **EchoLink's Node Number:** a private node number that isn't your node's.
+- **EchoLink Call Sign** and **EchoLink Password:** the ones EchoLink validated for you
+  (a link node is your call sign with -L, a repeater -R).
+- **Location:** shown in the EchoLink directory, with how many stations are connected.
+- **Information:** what stations are shown when they connect (with who else is
+  connected).
+- **Most Stations At Once:** 1 to 15.
+
+Your router needs UDP ports 5198 and 5199 forwarded to the server (and TCP 5200 out,
+which routers allow anyway). EchoLink's ports are fixed, so only one EchoLink station
+can be on an internet address.
+
+- **Who gets in:** stations that are in the EchoLink directory at the address they
+  connect from, while there is room. EchoLink has allow/deny lists of its own, kept
+  apart from your node's: to keep a station out, put its node number (3 and its
+  EchoLink number in 6 digits: EchoLink 12345 is 3012345) or its call sign on EchoLink's
+  node's denylist: `amp-server-rx "database put denylist/1999 3012345 reason"` (1999 being
+  EchoLink's node). Your node's lists (`database put denylist/<your node> ...`) are for
+  AllStar callers. The files are /var/lib/amp-server/echolink-lists.json and
+  /var/lib/amp-server/lists.json (`AMP_ECHOLINK_LISTS_FILE`, `AMP_LISTS_FILE`).
+- **Connecting out:** `*3` and a station's node number from the radio (`*33012345`),
+  or `amp-server-rx "echolink connect 12345"`.
+- **What's going on:** `amp-server-rx echolink` shows the directory login and who is
+  connected; `echolink drop <call>` drops a station; `echolink chat <text>` sends text
+  to the stations (what they type each other shows in the log).
+
 # Using Explicit Connection URIs
 
 Normally connections are initiated using a node number. DNS is used to convert an ASL node 
