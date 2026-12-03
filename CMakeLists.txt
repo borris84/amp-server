@@ -121,6 +121,7 @@ add_executable(amp-server
   amp-core/src/StatsTask.cpp
   amp-core/src/ControlServer.cpp
   amp-core/src/NodeCommands.cpp
+  amp-core/src/NodeLists.cpp
   amp-core/src/NodeControl.cpp
   amp-core/src/ManagerTask.cpp
   amp-core/src/Transcoder_G711_ULAW.cpp
@@ -476,6 +477,7 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp
   amp-core/src/Bridge.cpp
+  amp-core/src/NodeLists.cpp
   amp-core/src/BridgeLinks.cpp
   amp-core/src/BridgeTrunks.cpp
   amp-core/src/LinksFile.cpp
