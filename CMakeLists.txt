@@ -136,6 +136,8 @@ add_executable(amp-server
   amp-core/src/BridgeLinks.cpp
   amp-core/src/BridgeTrunks.cpp
   amp-core/src/BridgeRxTimeout.cpp
+  amp-core/src/BridgeBridging.cpp
+  amp-core/src/NodeDatabase.cpp
   amp-core/src/LinksFile.cpp
   amp-core/src/HubActions.cpp
   amp-core/src/BridgeCall.cpp
@@ -482,6 +484,8 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/BridgeLinks.cpp
   amp-core/src/BridgeTrunks.cpp
   amp-core/src/BridgeRxTimeout.cpp
+  amp-core/src/BridgeBridging.cpp
+  amp-core/src/NodeDatabase.cpp
   amp-core/src/LinksFile.cpp
   amp-core/src/HubActions.cpp
   amp-core/src/BridgeCall.cpp
