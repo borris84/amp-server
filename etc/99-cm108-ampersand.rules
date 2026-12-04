@@ -1,0 +1,2 @@
+# The HID interface of CM108 (C-Media) radio interfaces: the COS input and PTT output
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d8c", MODE="0660", GROUP="plugdev", TAG+="uaccess"

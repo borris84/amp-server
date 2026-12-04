@@ -89,7 +89,12 @@ using namespace std;
 using namespace kc1fsz;
 
 // ### TODO: FIGURE OUT HOW TO MAKE THIS AUTOMATIC
+// A release build is given its version (cmake -DAMP_RELEASE_VERSION=...)
+#ifdef AMP_RELEASE_VERSION
+static const char* VERSION = AMP_RELEASE_VERSION;
+#else
 static const char* VERSION = "20260626.0";
+#endif
 static const char* const GIT_HASH = "?";
 static const char* PUBLIC_USER = "radio";
 

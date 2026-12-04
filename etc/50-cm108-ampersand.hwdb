@@ -1,0 +1,4 @@
+# Ignore HID input events from CM108 GPIOs (its volume down key would be "pressed" by
+# the COS line). NOTE: Exactly one space before the "KEYBOARD_KEY ..." line.
+evdev:input:b*v0D8Cp0012*
+ KEYBOARD_KEY_c00ea=reserved

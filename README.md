@@ -4,6 +4,15 @@ on Linux (Debian 13) using arm64 or x86-64 architectures.
 [Most of the Ampersand project documentation is here](https://mackinnon.info/ampersand/).
 
 > [!IMPORTANT]
+> **To install this fork** (with the features in its CHANGELOG), on Debian 13 (amd64 or
+> arm64) run:
+>
+>     curl -fsSL https://borris84.github.io/ampersand/install.sh | sudo bash
+>
+> It asks what to install and the few settings needed, and installs it as a service.
+> Run it again to upgrade. See <https://borris84.github.io/ampersand/>.
+
+> [!IMPORTANT]
 > **If you are just looking to install/run the server, you probably want to</span> [start here](https://github.com/Ampersand-ASL/amp-server/blob/main/docs/user.md)!**
 
 > [!IMPORTANT]

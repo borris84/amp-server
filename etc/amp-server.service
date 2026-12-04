@@ -1,0 +1,28 @@
+# Install in: /etc/systemd/system/amp-server.service (the installer does)
+[Unit]
+Description=Ampersand Server (an AllStarLink node with a radio)
+After=network-online.target sound.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=1
+User=amp-server
+# The sound card (ALSA), the CM108's HID (udev rule), an SA818's serial port
+SupplementaryGroups=audio plugdev dialout
+# /run/amp-server holds the control socket that amp-server-rx uses
+RuntimeDirectory=amp-server
+# /var/lib/amp-server holds the configuration (written by the web page) and the lists
+StateDirectory=amp-server
+WorkingDirectory=/var/lib/amp-server
+Environment=HOME=/var/lib/amp-server
+# AMP_SERVER_HTTP_PORT, AMP_SERVER_HTTP_PASSWORD, and any AMP_ settings
+EnvironmentFile=-/etc/amp-server.env
+ExecStart=/bin/sh -c 'exec /usr/bin/amp-server --config /var/lib/amp-server/amp-server.json --httpport "$${AMP_SERVER_HTTP_PORT:-8080}" $${AMP_SERVER_HTTP_PASSWORD:+--httppwd "$$AMP_SERVER_HTTP_PASSWORD"}'
+RestrictRealtime=off
+ExecStartPost=+/bin/sh -c "/usr/bin/chrt --rr -p 50 $MAINPID"
+
+[Install]
+WantedBy=multi-user.target
