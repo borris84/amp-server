@@ -106,6 +106,7 @@ add_executable(amp-server
   amp-core/src/LineUsb.cpp
   amp-core/src/LineUsb2.cpp
   amp-core/src/LineIAX2.cpp
+  amp-core/src/PrivateNodes.cpp
   amp-core/src/LineIAX2_base.cpp
   amp-core/src/LineParrot.cpp
   amp-core/src/SubAudibleDetector.cpp
@@ -463,6 +464,7 @@ add_executable(unit-test EXCLUDE_FROM_ALL
   amp-core/src/LineUsb.cpp
   amp-core/src/LineUsb2.cpp
   amp-core/src/LineIAX2.cpp
+  amp-core/src/PrivateNodes.cpp
   amp-core/src/LineIAX2_base.cpp
   amp-core/src/LineParrot.cpp
   amp-core/src/SubAudibleDetector.cpp
