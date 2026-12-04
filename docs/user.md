@@ -583,6 +583,14 @@ node operator when connecting to a private node.
 * password - Ignored when connecting to a public node or the password provided by the node operator
 when connecting to a private node.
 
+# Who Can Call In
+
+Nodes that call amp-server have to be registered with AllStarLink: it checks each
+caller (a public key, see below, or the address the node is registered at), the same as
+amp-hub's `AMP_IAX_AUTHMODE=REQUIRED`. There is no setting to turn that off. Callers
+that aren't registered log in with a user name and password from the authentication
+file instead (see "Accepting Private Connections").
+
 # Using Public Key Authentication
 
 The current AllStarLink network uses source IP address validation to authenticate callers. This method provides
