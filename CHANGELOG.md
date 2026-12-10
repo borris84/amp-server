@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* The AllStarLink stats count a node's key-up as ending when it unkeys (they
+were counting 300 ms past its last audio: the unkey time was read wrongly).
+
 * Link lists include the nodes behind each link, as app_rpt's do: a node connected
 here is told of the other links and of everything linked to them (so an app on a node
 two hops away sees the whole network), and so are the AllStarLink stats and `rpt nodes`.
