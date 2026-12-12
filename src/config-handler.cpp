@@ -134,23 +134,17 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
     log.info("App connections %s", appAuth ? "enabled" : "disabled");
 
     // Optional G.722 CODEC
-    bool g722 = false;
-    getCfgString(cfg, "codecG722", [&g722](const char* c) { g722 = strcmp(c, "1") == 0; });
-    setCodecEnabled(CODECType::IAX2_CODEC_G722, g722);
-    log.info("G.722 CODEC %s", g722 ? "enabled" : "disabled");
-
-    // Optional Opus (48 kHz) CODEC
-    bool opus = false;
-    getCfgString(cfg, "codecOpus", [&opus](const char* c) { opus = strcmp(c, "1") == 0; });
-    setCodecEnabled(CODECType::IAX2_CODEC_OPUS, opus);
-    log.info("Opus CODEC %s", opus ? "enabled" : "disabled");
-
-    // Optional 48K linear CODEC. Only other Ampersand nodes can use it 
-    // (Asterisk/ASL3 has no IAX slin48). ~800 kbps each way per call.
-    bool slin48 = false;
-    getCfgString(cfg, "codecSlin48", [&slin48](const char* c) { slin48 = strcmp(c, "1") == 0; });
-    setCodecEnabled(CODECType::IAX2_CODEC_SLIN_48K, slin48);
-    log.info("48K linear CODEC %s", slin48 ? "enabled" : "disabled");
+    // The CODECs offered and their order (ConfigPoller fills it in, Opus first)
+    std::string priority = "opus,slin16,slin8,ulaw,g726";
+    getCfgString(cfg, "codecPriority", [&priority](const char* c) { priority = c; });
+    std::vector<uint64_t> codecs;
+    std::string codecErr;
+    if (!parseCodecPriority(priority, codecs, codecErr)) {
+        log.error("codecPriority: %s; using opus,slin16,slin8,ulaw,g726", codecErr.c_str());
+        parseCodecPriority("opus,slin16,slin8,ulaw,g726", codecs, codecErr);
+    }
+    setCodecPriority(codecs);
+    log.info("CODECs offered, in order: %s", codecPriorityString().c_str());
 
     int iaxPort = iaxPortOverride;
     if (iaxPort == 0) {

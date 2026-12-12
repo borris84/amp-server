@@ -2,6 +2,14 @@
 
 ## Unreleased (borris84 fork)
 
+* CODEC priority: which CODECs the node offers, and in what order, is one setting,
+`codecPriority` (ex: `opus,slin16,slin8,ulaw,g726`), and the CODEC Priority list on the
+configuration page (check boxes and Move up/down buttons; it works with a keyboard and a
+screen reader). Opus is now first, and on, by default; 48K linear is offered only when it
+is turned on, and goes where it is put (it was always first). Outgoing calls ask for the
+first CODEC of the list (they always asked for 16K linear). A configuration file from
+before keeps what its codecG722 and codecSlin48 switches turned on, after Opus.
+
 * The AllStarLink stats count a node's key-up as ending when it unkeys (they
 were counting 300 ms past its last audio: the unkey time was read wrongly).
 
