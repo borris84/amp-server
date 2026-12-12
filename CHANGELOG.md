@@ -7,8 +7,9 @@ were counting 300 ms past its last audio: the unkey time was read wrongly).
 
 * Link lists include the nodes behind each link, as app_rpt's do: a node connected
 here is told of the other links and of everything linked to them (so an app on a node
-two hops away sees the whole network), and so are the AllStarLink stats and `rpt nodes`.
-Each node is listed once.
+two hops away sees the whole network), and so is `rpt nodes`. Each node is listed once.
+The AllStarLink stats only have the node's direct links (as app_rpt's do), so its stats
+page shows the nodes that it is connected to.
 * No click at the start of a transmission: the last few ms of a caller's previous
 transmission (held by the loss concealment, the resampler and the G.722/G.726/GSM
 decoders) were heard at the start of its next one, and the same when sending.
