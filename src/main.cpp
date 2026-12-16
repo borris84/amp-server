@@ -74,6 +74,10 @@
 #include "LineLocalLink.h"
 #include "NodeLists.h"
 #include "NodeDirectory.h"
+#include "LinksFile.h"
+#include "HubActions.h"
+#include "BridgeNodeActions.h"
+#include "AmiServer.h"
 #include "NodeCommands.h"
 
 #define MAX_CALLS (8)
@@ -503,11 +507,34 @@ int main(int argc, const char** argv) {
     // node number comes from the configuration.
     amp::NodeControl control(log, "", statsCounters);
     control.setLists(&lists);
+    control.setVersion(string("Ampersand amp-server ") + VERSION);
     // EchoLink's node has commands of its own (its lists, its stats); a command
     // goes to the node it names
     const bool socketAllows = amp::NodeControl::modeAllowsChanges(amp::NodeControl::modeFromEnv(log));
     amp::NodeCommands elCommands(elNode, elStats, time(nullptr));
     amp::NodeDirectory directory;
+    // The radio's node: its number is the configuration's (it follows a change)
+    directory.add("", &control.commands(), &statsCounters);
+
+    // Links (ilink and *1/*2/*3 from the control socket and AMI): done on the
+    // main thread. Permanent links are kept in a file, dialed when this starts
+    // and again whenever they drop.
+    amp::HubActions linkActions;
+    bridge10.setActions(&linkActions);
+    amp::LinksFile links;
+    {
+        const string file = getenv("AMP_LINKS_FILE") && getenv("AMP_LINKS_FILE")[0] ?
+            getenv("AMP_LINKS_FILE") : "/var/lib/amp-server/links.json";
+        string err;
+        if (!links.load(file, err))
+            log.error("Links file not loaded: %s", err.c_str());
+        else if (!links.all().empty())
+            log.info("%u permanent link(s) from %s", (unsigned)links.all().size(), file.c_str());
+        bridge10.setLinks(&links);
+    }
+    amp::BridgeNodeActions nodeActions(bridge10, linkActions);
+    control.setActions(&nodeActions);
+
     if (!elNode.empty()) {
         elCommands.setLists(&elLists, socketAllows);
         const string help =
@@ -519,11 +546,25 @@ int main(int argc, const char** argv) {
         auto ext = [&echoLine](const vector<string>& w, bool canChange) { return echoLine.command(w, canChange); };
         control.commands().addExtension("echolink", help, ext);
         elCommands.addExtension("echolink", help, ext);
-        directory.add(radioNode, &control.commands(), &statsCounters);
         directory.add(elNode, &elCommands, &elStats);
-        control.setDispatcher([&directory](const string& line) { return directory.execute(line); });
     }
+    control.setDispatcher([&directory](const string& line) { return directory.execute(line); });
     control.startFromEnv("/run/amp-server/control.sock", controlSocket);
+
+    // The Asterisk Manager Interface (allmon3, AllScan, Supermon...), the same as
+    // amp-hub's: off unless there is a file of users
+    std::unique_ptr<amp::AmiServer> ami;
+    if (getenv("AMP_AMI_USERS_FILE") != 0 && getenv("AMP_AMI_USERS_FILE")[0] != 0) {
+        ami = std::make_unique<amp::AmiServer>(log, directory);
+        const std::string bind = getenv("AMP_AMI_BIND") != 0 && getenv("AMP_AMI_BIND")[0] != 0 ?
+            getenv("AMP_AMI_BIND") : "127.0.0.1:5038";
+        std::string err;
+        if (!ami->loadUsers(getenv("AMP_AMI_USERS_FILE"), err) || !ami->start(bind, err)) {
+            log.error("AMI not started: %s", err.c_str());
+            ami.reset();
+        } else
+            log.info("AMI on %s", bind.c_str());
+    }
 
     // This is the Line that connects to the USB sound interface
     LineUsb radio2(log, clock, router, 2, 1, LINE_ID_BRIDGE, Message::UNKNOWN_CALL_ID, 

@@ -141,6 +141,7 @@ add_executable(amp-server
   amp-core/src/LineEchoLink.cpp
   amp-core/src/LineLocalLink.cpp
   amp-core/src/NodeDirectory.cpp
+  amp-core/src/AmiServer.cpp
   amp-core/src/Transcoder_G722.cpp
   amp-core/src/Transcoder_Opus.cpp
   amp-core/src/AppAuthValidatorCurl.cpp

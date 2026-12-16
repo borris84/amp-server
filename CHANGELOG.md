@@ -2,6 +2,11 @@
 
 ## Unreleased (borris84 fork)
 
+* AMI, the same as amp-hub's (allmon3, AllScan, Supermon): `AMP_AMI_USERS_FILE` and
+`AMP_AMI_BIND` in `/etc/amp-server.env`. Links from the command socket and AMI (app_rpt's
+`ilink` functions), and permanent links kept in `/var/lib/amp-server/links.json`
+(`AMP_LINKS_FILE`), dialed again when they drop. See "Links And AMI" in docs/user.md.
+
 * Audio at full scale from 8K and 16K CODECs (ulaw, 8K linear, GSM, G.722, 16K linear):
 the filters that take it to and from 48K go over full scale on it (up to about +2 dBFS),
 and that came out as cracks (the sample wrapped around to the other sign). It now goes

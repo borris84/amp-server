@@ -593,6 +593,54 @@ can be on an internet address.
   connected; `echolink drop <call>` drops a station; `echolink chat <text>` sends text
   to the stations (what they type each other shows in the log).
 
+# Links And AMI (allmon3, AllScan, Supermon)
+
+The server can be controlled the way an app_rpt node is, from the command socket and from
+the Asterisk Manager Interface (AMI), with app_rpt's `ilink` functions:
+
+    amp-server-rx "rpt cmd 672731 ilink 3 2000"       # connect to 2000
+    amp-server-rx "rpt cmd 672731 ilink 2 2000"       # monitor 2000
+    amp-server-rx "rpt cmd 672731 ilink 1 2000"       # disconnect 2000
+    amp-server-rx "rpt cmd 672731 ilink 13 2000"      # a permanent link to 2000
+    amp-server-rx "rpt cmd 672731 ilink 11 2000"      # not permanent any more (and dropped)
+    amp-server-rx "rpt cmd 672731 ilink 6 0"          # disconnect all but the permanent links
+
+**Permanent links** are kept in `/var/lib/amp-server/links.json` (`AMP_LINKS_FILE`). They
+are dialed when the server starts and again whenever they drop (after 5 seconds, then
+less and less often, up to a minute apart). The file can be written by hand; it is
+read again when it changes:
+
+    {"links": [{"node": "2000", "mode": "T"},
+               {"node": "1999", "mode": "R", "target": "iax:radio@192.0.2.5:4569/1999,NONE"}]}
+
+**AMI** is the same as amp-hub's: allmon3, AllScan, Supermon and the like log in, see the
+connections and who is keyed (`RptStatus` XStat and SawStat), and connect and disconnect
+nodes (`Command`: `rpt cmd <node> ilink ...`). It is off unless there is a file of users.
+Put the settings in `/etc/amp-server.env` (create it if it isn't there) and restart:
+
+    AMP_AMI_USERS_FILE=/etc/amp-server/ami-users.json
+    AMP_AMI_BIND=127.0.0.1:5038
+
+and the users in that file:
+
+    {"users": [
+      {"username": "allmon", "secret": "a-long-random-secret", "permit": ["127.0.0.1"]},
+      {"username": "viewer", "secret": "another-secret", "permit": ["192.168.1.0/24"], "write": false}
+    ]}
+
+`permit` is a list of addresses or networks (a user without it can connect from
+anywhere); `"write": false` makes a user read-only (they can look, but not link). The
+file is read when the server starts. AMI listens on 127.0.0.1 only unless
+`AMP_AMI_BIND` says otherwise (ex: `0.0.0.0:5038` for a dashboard on another
+computer; keep `permit` tight then). Port 5038 is Asterisk's: if Asterisk also runs on
+this computer, give one of them another port. Protect the file, it has the secrets:
+
+    sudo chown root:amp-server /etc/amp-server/ami-users.json
+    sudo chmod 640 /etc/amp-server/ami-users.json
+
+The node number in the commands is the one on the configuration page; when it is
+changed there, AMI follows it.
+
 # Using Explicit Connection URIs
 
 Normally connections are initiated using a node number. DNS is used to convert an ASL node 
