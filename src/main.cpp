@@ -307,8 +307,6 @@ int main(int argc, const char** argv) {
     // wired to the router one way or the other.
     MultiRouter router(respQueue);
 
-    copyableatomic<std::string> pokeAddr;
-
     // Setup a way to pass messages over to the service thread
     threadsafequeue2<MessageCarrier> serviceThreadReqQueue;
     QueueConsumer serviceThreadReqQueueConsumer(serviceThreadReqQueue);
@@ -318,7 +316,7 @@ int main(int argc, const char** argv) {
     // Get the service thread running. This handles non-time-sensitive
     // stuff like registration, stats, etc.
     std::thread serviceThread(amp::serviceThread, &cfgFileName, &log, VERSION, 
-        &statsCounters, &pokeAddr, &serviceThreadReqQueue);
+        &statsCounters, &serviceThreadReqQueue);
 
     // The Bridge is what provides the audio conference capability. The various 
     // Lines connect to the Bridge.
@@ -562,8 +560,8 @@ int main(int argc, const char** argv) {
         iax2Channel1.setTrace(true);
     if (program["--capture"] == true)
         iax2Channel1.setCapture(true);
-    iax2Channel1.setPokeEnabled(true);
-    iax2Channel1.setPokeAddr("52.8.197.124:4570");
+    // (No pokes out to 61057 to keep a firewall hole open: that node is gone. Pokes
+    // from others are still answered.)
     iax2Channel1.setDirectedPokeEnabled(true);
 
     // This is the HTTP server that provides the UI
@@ -626,23 +624,13 @@ int main(int argc, const char** argv) {
         }
     );
 
-    // Setup a timer that takes the poke address generated from the service
-    // thread and puts it into the IAX line.
-    TimerTask timer1(log, clock, 10, 
-        [&log, &pokeAddr, &iax2Channel1]() {
-            std::string addr = pokeAddr.getCopy();
-            if (!addr.empty())
-                iax2Channel1.setPokeAddr(addr.c_str());
-        }
-    );
-
     TTSServiceSimple ttsSimple19(log, clock, router, LINE_ID_TTS_SIMPLE,
         LINE_ID_BRIDGE);
     router.addRoute(&ttsSimple19, LINE_ID_TTS_SIMPLE);
 
     // Setup the EventLoop with all of the tasks that need to be run on this thread
     vector<Runnable2*> tasks = { &bridge10, &radio2, &iax2Channel1, &signalIn3, &signalOut31, &webUi, 
-        &cfgPoller, &timer1, &statusPoller, &ttsSimple19, &router };
+        &cfgPoller, &statusPoller, &ttsSimple19, &router };
     if (!elNode.empty()) {
         tasks.push_back(&bridgeEL);
         tasks.push_back(&echoLine);
