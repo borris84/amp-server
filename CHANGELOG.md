@@ -2,6 +2,10 @@
 
 ## Unreleased (borris84 fork)
 
+* The udev rules that the installer puts in place cover the same radio interfaces as
+ASL3's: C-Media (0d8c) and now the AIOC (1209), the HID interface and the device; the
+"volume down" fix (hwdb) is for every C-Media product ID, not only 0012.
+
 * AMI, the same as amp-hub's (allmon3, AllScan, Supermon): `AMP_AMI_USERS_FILE` and
 `AMP_AMI_BIND` in `/etc/amp-server.env`. Links from the command socket and AMI (app_rpt's
 `ilink` functions), and permanent links kept in `/var/lib/amp-server/links.json`

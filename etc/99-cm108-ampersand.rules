@@ -1,2 +1,8 @@
-# The HID interface of CM108 (C-Media) radio interfaces: the COS input and PTT output
+# USB radio interfaces: the HID interface (COS input, PTT output) and the device, for
+# the amp-server user (in the plugdev group). The same devices as ASL3's 90-asl3.rules:
+# C-Media (0d8c: CM108, CM108AH, CM119... in URIs, SHARI, SA818 boards) and pid.codes
+# (1209: the AIOC "All-In-One Cable").
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0d8c", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1209", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0d8c", MODE="0660", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", MODE="0660", GROUP="plugdev", TAG+="uaccess"

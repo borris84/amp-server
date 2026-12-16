@@ -74,6 +74,12 @@ An adjustment needs to be made to allow non-root users to access the HID interfa
 (And include any other devices you plan to use. I've noticed that the ASL3 installer
 also includes vendor ID 1209 in their configuration.)
 
+The installer (https://borris84.github.io/ampersand/) does this for you: it installs
+/etc/udev/rules.d/99-cm108-ampersand.rules for C-Media (0d8c) and AIOC (1209)
+interfaces, the same devices as ASL3's rules, and /etc/udev/hwdb.d/50-cm108-ampersand.hwdb
+(the "volume down" fix below, for every C-Media product ID), and puts the amp-server
+user in the audio, plugdev and dialout groups.
+
 Reboot, or just force reload of rules:
 
     sudo udevadm control --reload-rules

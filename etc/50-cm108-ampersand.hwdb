@@ -1,4 +1,6 @@
-# Ignore HID input events from CM108 GPIOs (its volume down key would be "pressed" by
-# the COS line). NOTE: Exactly one space before the "KEYBOARD_KEY ..." line.
-evdev:input:b*v0D8Cp0012*
+# Ignore the "volume down" key of C-Media (CM108, CM108AH, CM119...) radio interfaces:
+# the COS line is wired to that GPIO, so a desktop would turn the volume down whenever
+# the receiver opens. Every C-Media product ID, not only 0012 (they differ by chip).
+# NOTE: Exactly one space before the "KEYBOARD_KEY ..." line.
+evdev:input:b*v0D8Cp*
  KEYBOARD_KEY_c00ea=reserved
