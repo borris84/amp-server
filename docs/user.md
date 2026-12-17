@@ -366,6 +366,21 @@ that you leave out go at the end). A file from before this setting keeps what it
 `codecG722` and `codecSlin48` switches turned on, with Opus first; those switches, and
 `codecOpus`, aren't used any more.
 
+### Opus Encoding (CPU)
+
+Each Opus call has its own encoder, and on a small computer it is the CPU that a call costs
+the most. Two settings in `/etc/amp-server.env` (create it if there isn't one, then
+`sudo systemctl restart amp-server`) change it for every Opus call:
+
+    AMP_OPUS_COMPLEXITY=5
+    AMP_OPUS_BITRATE=64
+
+`AMP_OPUS_COMPLEXITY` is 0 (fastest) to 10 (best); the default is 9, which is what libopus
+picks on its own. 5 is hard to tell apart for voice and saves some CPU (in a test with 30
+Opus callers all talking, a hub's main loop went from 32% busy at 9 to 27% at 5 and 23% at 2).
+`AMP_OPUS_BITRATE` is in bps or kbps (64 means 64000), 6 to 510 kbps; the default is 64 kbps.
+The log says which are in use when amp-server starts ("Opus encoding: complexity 9, 64000 bps").
+
 ## Favorites Configuration
 
 A user-defined list of frequently-called nodes can be configured. Green buttons will appear 

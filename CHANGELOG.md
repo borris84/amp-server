@@ -2,6 +2,10 @@
 
 ## Unreleased (borris84 fork)
 
+* Opus encoding can be set for every Opus call: `AMP_OPUS_COMPLEXITY` (0 fastest to 10
+best; the default stays 9, libopus's own) and `AMP_OPUS_BITRATE` (default 64 kbps). A lower
+complexity saves some CPU with many Opus callers. The log shows both at startup.
+
 * The udev rules that the installer puts in place cover the same radio interfaces as
 ASL3's: C-Media (0d8c) and now the AIOC (1209), the HID interface and the device; the
 "volume down" fix (hwdb) is for every C-Media product ID, not only 0012.

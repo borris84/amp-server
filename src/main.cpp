@@ -43,6 +43,7 @@
 // All of this comes from AMP Core
 #include "TraceLog.h"
 #include "EventLoop.h"
+#include "Transcoder_Opus.h"
 #include "ThreadUtil.h"
 #include "service-thread.h"
 #include "MultiRouter.h"
@@ -205,6 +206,17 @@ int main(int argc, const char** argv) {
     log.info("Powered by the Ampersand ASL Project https://github.com/Ampersand-ASL");
     log.info("Copyright (C) 2026, Bruce MacKinnon KC1FSZ");
     log.info("Version %s Git Hash %s", VERSION, GIT_HASH);
+
+    // Opus encoders: complexity (CPU) and bitrate, for every call
+    {
+        std::string err;
+        if (!kc1fsz::Transcoder_Opus::configureFromEnv(err))
+            log.error("%s (Opus keeps complexity %d, %d bps)", err.c_str(),
+                kc1fsz::Transcoder_Opus::getDefaultComplexity(), kc1fsz::Transcoder_Opus::getDefaultBitrate());
+        else
+            log.info("Opus encoding: complexity %d, %d bps", kc1fsz::Transcoder_Opus::getDefaultComplexity(),
+                kc1fsz::Transcoder_Opus::getDefaultBitrate());
+    }
     log.info("----------------------------------------------------------------------");
 
     // Diagnostic
