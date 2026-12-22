@@ -1,5 +1,6 @@
 /**
  * Copyright (C) 2025, Bruce MacKinnon KC1FSZ
+ * Copyright (C) 2026, Patrick Perdue, N2DYI
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -206,6 +207,7 @@ int main(int argc, const char** argv) {
     log.info("AMP Server");
     log.info("Powered by the Ampersand ASL Project https://github.com/Ampersand-ASL");
     log.info("Copyright (C) 2026, Bruce MacKinnon KC1FSZ");
+    log.info("Copyright (C) 2026, Patrick Perdue, N2DYI");
     log.info("Version %s Git Hash %s", VERSION, GIT_HASH);
 
     // Opus encoders: complexity (CPU) and bitrate, for every call
