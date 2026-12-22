@@ -2,6 +2,17 @@
 
 ## Unreleased (borris84 fork)
 
+* App login (ASL App Authentication, ASL002): **Connect As** on the configuration page is
+a node (the node number and its password, as before) or an app (an allstarlink.org call
+sign and password, as the AllStarLink apps use). As an app the server has no node number
+and isn't registered: it calls nodes with a one-time token for each call, and they see it
+by its call sign. The password isn't shown on the page or written to the log. See "Node
+Or App Login" in docs/user.md.
+
+* Permanent links on the main page: a list of them with how each is doing, a form to add
+one (transceive or monitor) and a Remove button for each. The page's Disconnect All leaves
+them, as `ilink 6` does (it dropped them, and they were dialed again).
+
 * Opus encoding can be set for every Opus call: `AMP_OPUS_COMPLEXITY` (0 fastest to 10
 best; the default stays 9, libopus's own) and `AMP_OPUS_BITRATE` (default 64 kbps). A lower
 complexity saves some CPU with many Opus callers. The log shows both at startup.

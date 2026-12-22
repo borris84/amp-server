@@ -49,6 +49,7 @@
 #include "MultiRouter.h"
 #include "LineIAX2.h"
 #include "AppAuthValidatorCurl.h"
+#include "AppTokenSourceCurl.h"
 #include "LineUsb.h"
 #include "LineSDRC.h"
 #include "Bridge.h"
@@ -307,6 +308,26 @@ int main(int argc, const char** argv) {
         else {
             log.error("Unable to create default configuration");
             std::exit(-3);
+        }
+    }
+
+    // This installation's client ID for AllStarLink App Authentication (app login):
+    // made once and kept in the configuration
+    {
+        json c = json::object();
+        try {
+            ifstream in(cfgFileName);
+            c = json::parse(in);
+        } catch (std::exception&) {
+        }
+        if (c.is_object() && !(c.contains("appClientId") && c["appClientId"].is_string() &&
+            AppTokenSourceCurl::validClientId(c["appClientId"].get<std::string>()))) {
+            c["appClientId"] = AppTokenSourceCurl::newClientId();
+            ofstream out(cfgFileName);
+            if (out.is_open())
+                out << c.dump(4, ' ', false, nlohmann::json::error_handler_t::replace) << endl;
+            else
+                log.error("Unable to save the app client ID");
         }
     }
 
@@ -601,6 +622,8 @@ int main(int argc, const char** argv) {
     LocalAuthenticatorStd locAuth(log);
     // Validates ASL App Authentication tokens (enabled by the "appAuth" setting)
     AppAuthValidatorCurl appAuthValidator(log);
+    // Gets the tokens for calls made as an app (app login, the "loginMode" setting)
+    AppTokenSourceCurl appTokenSource(log);
     LineIAX2 iax2Channel1(log, traceLog, clock, 1, router, 0, 0, &locReg, 
         &locAuth,
         10, PUBLIC_USER, iaxCallBank, MAX_CALLS);
@@ -624,6 +647,8 @@ int main(int argc, const char** argv) {
     // that are relevant for status display.
     router.addRoute(&webUi, MultiRouter::BROADCAST);   
     webUi.setUiPWd(uiPwd);
+    // The permanent links on the page, and its Disconnect All (as ilink 6)
+    webUi.setActions(&nodeActions);
 
     // Get the UI thread going. 
     std::thread webUiThread(amp::WebUi::uiThread, &webUi, &respQueueConsumer,
@@ -634,19 +659,27 @@ int main(int argc, const char** argv) {
     // and applies those changes to everything on the main thread.
     amp::ConfigPoller cfgPoller(log, cfgFileName.c_str(), 
         // This function will be called on any update to the configuration document.
-        [&log, &webUi, &iax2Channel1, &appAuthValidator, &locReg, &locAuth, &radio2, &signalIn3, &signalOut31, 
-        &bridge10, &sdrcLine5, &applyEchoLink,
+        [&log, &webUi, &iax2Channel1, &appAuthValidator, &appTokenSource, &locReg, &locAuth, &radio2, 
+        &signalIn3, &signalOut31, &bridge10, &sdrcLine5, &applyEchoLink,
          iaxPort]
         (const json& cfg) {
 
             log.info("Configuration change detected");
-            cout << cfg.dump() << endl;
+            // (not the passwords)
+            {
+                json shown = cfg;
+                for (const char* k : { "password", "appPassword", "echolinkPassword" })
+                    if (shown.contains(k) && shown[k].is_string() && !shown[k].get<std::string>().empty())
+                        shown[k] = "(set)";
+                cout << shown.dump() << endl;
+            }
 
-            if (cfg.contains("node") && cfg["node"].is_string())
-                statsCounters.setNodeNumber(cfg["node"].get<std::string>());
+            // (the node number, or the call sign in app login mode)
+            statsCounters.setNodeNumber(amp::WebUi::localIdentity(cfg));
 
             try {
-                amp::configHandler(log, cfg, webUi, iax2Channel1, appAuthValidator, locReg, locAuth, radio2, signalIn3, 
+                amp::configHandler(log, cfg, webUi, iax2Channel1, appAuthValidator, appTokenSource, 
+                    locReg, locAuth, radio2, signalIn3, 
                     signalOut31, bridge10, sdrcLine5, iaxPort);
             }
             // ### TODO MORE SPECIFIC
@@ -659,9 +692,7 @@ int main(int argc, const char** argv) {
         // This function will be called once on startup
         [&log, &iax2Channel1, &callNode]
         (const json& cfgDoc) {
-            string localNode;
-            if (cfgDoc.contains("node"))
-                localNode = cfgDoc["node"];
+            const string localNode = amp::WebUi::localIdentity(cfgDoc);
             // If a node was specified on the command line then connect immediately
             if (!localNode.empty() && !callNode.empty()) {
                 iax2Channel1.call(localNode.c_str(), callNode.c_str());
