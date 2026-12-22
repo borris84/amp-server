@@ -596,6 +596,16 @@ to install this using sudo apt install pavucontrol.)
 * Find your USB audio device.
 * Select the "Off" profile on the drop-down menu.
 
+# Squelch Tail Trim
+
+If your receiver lets a burst of noise through when a signal goes away, **Squelch Tail Trim
+(ms)** on the configuration page cuts it off. The received audio is delayed by that much,
+and what is still held when carrier detect (COS) ends is thrown away. So the other stations
+hear you that much later, and don't hear the tail. It goes in steps of 20 ms, and 0 is off. 
+Start with 100 to 300 and use the shortest that works: if the ends of words are missing, 
+it's too long. (It was called Receive Audio Delay before, and is `rxDelay` in the
+settings file.) This is only for your own receiver, not for the nodes that are linked.
+
 # Courtesy Tones
 
 A courtesy tone plays on your radio (or speaker) when a transmission ends. They are off
@@ -606,8 +616,10 @@ until you check **Courtesy Tones** on the configuration page. There are three:
 - **Tone After A Linked Station Keys:** a linked station stopped talking.
 - **Tone After You Key (Nothing Linked):** as the first one, but nobody is there to hear you.
 
-Each is (frequency,0,milliseconds,level); a frequency of 0 is a pause. Several in a row make
-a melody: `(440,0,100,2048)(660,0,100,2048)`. The default is `(440,0,100,2048)` for all of
+Each is (frequency,milliseconds,level), with up to four frequencies that play together:
+`(500,400,50,2048)` is 500 and 400 Hz for 50 ms. The level is that of each frequency (32767
+is full scale; they are turned down together if they would clip). A frequency of 0 is a
+pause. Several in a row make a melody: `(440,100,2048)(660,100,2048)`. The default is `(440,0,100,2048)` for all of
 them, and an empty one is silent. **Courtesy Delay** is the wait before the tone. With a
 radio, the first and third key your transmitter for the tone.
 

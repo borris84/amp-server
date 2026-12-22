@@ -2,6 +2,13 @@
 
 ## Unreleased (borris84 fork)
 
+* Squelch Tail Trim on the configuration page: what was called Receive Audio Delay, and
+explained. A tail that was cut can't be heard any more at the start of the next transmission 
+when that comes right after it.
+
+* Courtesy tones can have up to four frequencies at the same time, ex: `(500,400,50,2048)`.
+The second one was taken but never played. A pause (a frequency of 0) is silent now.
+
 * COS and PTT come back by themselves when a USB interface is unplugged and plugged in 
 again, or drops off for a moment (ex: not enough power). Before, they stayed dead until a
 restart or a save. COS can't stay stuck on when its device goes away or another one is
