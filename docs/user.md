@@ -606,6 +606,15 @@ Start with 100 to 300 and use the shortest that works: if the ends of words are 
 it's too long. (It was called Receive Audio Delay before, and is `rxDelay` in the
 settings file.) This is only for your own receiver, not for the nodes that are linked.
 
+# Noise Reduction
+
+**Receive Noise Reduction (RNNoise)** on the configuration page takes background noise out of
+what your receiver (or microphone) hears. It is off until you check it. It is made for voices: speech and
+steady tones come through, but music and data may not. DTMF still works, and 
+the level meters show the audio as it was received. It adds 10 ms of delay. If there is only hiss and
+nobody talks it takes longer to work, and it does less. On a Raspberry
+Pi Zero 2 W it takes about 15% of one of the four cores while you are receiving.
+
 # Courtesy Tones
 
 A courtesy tone plays on your radio (or speaker) when a transmission ends. They are off

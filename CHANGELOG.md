@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* Receive Noise Reduction (RNNoise) on the configuration page, off by default: takes 
+background noise out of what your receiver or microphone hears. See "Noise Reduction" in docs/user.md.
+
 * Squelch Tail Trim on the configuration page: what was called Receive Audio Delay, and
 explained. A tail that was cut can't be heard any more at the start of the next transmission 
 when that comes right after it.

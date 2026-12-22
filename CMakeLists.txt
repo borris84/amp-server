@@ -119,6 +119,8 @@ add_executable(amp-server
   amp-core/src/ParrotSummary.cpp
   amp-core/src/WavArchive.cpp
   amp-core/src/SquelchTrim.cpp
+  amp-core/src/NoiseReducer.cpp
+  amp-core/src/rnnoise/rnnoise-all.c
   amp-core/src/PlaybackQueue.cpp
   amp-core/src/AudioFile.cpp
   amp-core/src/LineSDRC.cpp
@@ -242,6 +244,8 @@ add_executable(amp-server
   amp-core/clips/resource_amp_core_clips_clip_calling_node_raw.c
 )
 # NOTE: Compiler optimizations are turned on
+# (RNNoise must not be built with -ffast-math)
+set_source_files_properties(amp-core/src/rnnoise/rnnoise-all.c PROPERTIES COMPILE_OPTIONS "-fno-fast-math;-w")
 target_compile_options(amp-server PRIVATE -Wall -Wpedantic -g -O3 -mtune=native)
 
 target_include_directories(amp-server PRIVATE 
