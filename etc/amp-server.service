@@ -20,6 +20,10 @@ WorkingDirectory=/var/lib/amp-server
 Environment=HOME=/var/lib/amp-server
 # AMP_SERVER_HTTP_PORT, AMP_SERVER_HTTP_PASSWORD, and any AMP_ settings
 EnvironmentFile=-/etc/amp-server.env
+# AllStarLink's USB drivers take the HID interface (COS, PTT) of a C-Media or AIOC device
+# from the kernel, and leave it without a driver (no /dev/hidraw) when Asterisk stops: give
+# it back. Nothing happens to an interface that has a driver.
+ExecStartPre=-+/bin/sh -c 'for i in /sys/bus/usb/devices/*:*; do [ -e "$$i/driver" ] && continue; [ "$$(cat "$$i/bInterfaceClass")" = 03 ] || continue; case "$$(cat "$${i%%:*}/idVendor")" in 0d8c|1209) echo "$${i##*/}" > /sys/bus/usb/drivers_probe;; esac; done'
 ExecStart=/bin/sh -c 'exec /usr/bin/amp-server --config /var/lib/amp-server/amp-server.json --httpport "$${AMP_SERVER_HTTP_PORT:-8080}" $${AMP_SERVER_HTTP_PASSWORD:+--httppwd "$$AMP_SERVER_HTTP_PASSWORD"}'
 RestrictRealtime=off
 ExecStartPost=+/bin/sh -c "/usr/bin/chrt --rr -p 50 $MAINPID"

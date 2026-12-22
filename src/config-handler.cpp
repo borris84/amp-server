@@ -64,6 +64,42 @@ bool getCfgUint(json cfg, const char* name, std::function<void(unsigned u)> f) {
 }
 
 /**
+ * Connects a signal (SignalIn or SignalOut) to the device in the configuration, ex: 
+ * "usbaud 1-1.2" (the HID interface of a USB sound device) or "usbser 1-1.1" (a USB 
+ * serial port). The name is where the device is plugged in: its /dev name can change
+ * when it's plugged in again, so it is looked up each time.
+ */
+template<typename Signal>
+static void connectSignal(Log& log, Signal& signal, const char* what, const string& device, 
+    const string& signalName, bool invert) {
+    int rc = signal.connect([&log, &signal, what, device, signalName, invert](bool retry) {
+        // (the lookup is chatty, and it can happen every few seconds)
+        static Log quiet([](const char*, const char*, const char*) { });
+        string dev;
+        int rc;
+        const bool hid = device.starts_with("usbaud ");
+        if (hid) 
+            rc = resolveUSBHIDDevice(retry ? quiet : log, device.substr(7).c_str(), dev);
+        else if (device.starts_with("usbser "))
+            rc = resolveUSBSerialDevice(device.substr(7).c_str(), dev);
+        else 
+            rc = -20;
+        if (rc < 0) {
+            if (!retry)
+                log.error("Unable to resolve %s device [%s] %d", what, device.c_str(), rc);
+            return rc;
+        }
+        if (!retry)
+            log.important("%s [%s] mapped to [%s], signal %s%s", what, device.c_str(), dev.c_str(), 
+                signalName.c_str(), invert ? " (inverted)" : "");
+        return hid ? signal.openHid(dev.c_str(), signalName.c_str()) :
+            signal.openSerial(dev.c_str(), signalName.c_str());
+    });
+    if (rc < 0)
+        log.error("%s isn't connected (%d), trying again until it is", what, rc);
+}
+
+/**
  * This function is solely responsible for taking the configuration document (JSON)
  * and applying it to the entire system. This will be called at startup and at
  * any time that the configuration is changed.
@@ -84,7 +120,14 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
 
     getCfgString(cfg, "callsign", [&radio2](const char* c) { radio2.setCallsign(c); });
     getCfgUint(cfg, "hangDelay",  [&radio2](unsigned i) { radio2.setHangDelay(i); });
-    getCfgString(cfg, "courtesyTone", [&radio2](const char* c) { radio2.setCourtesyTone(c); });
+    getCfgString(cfg, "courtesyEnable", [&radio2](const char* c) { 
+        radio2.setCourtesyEnabled(strcmp(c, "1") == 0); });
+    getCfgString(cfg, "courtesyToneLocal", [&radio2](const char* c) { 
+        radio2.setCourtesyTone(LineRadio::COURTESY_LOCAL, c); });
+    getCfgString(cfg, "courtesyToneRemote", [&radio2](const char* c) { 
+        radio2.setCourtesyTone(LineRadio::COURTESY_REMOTE, c); });
+    getCfgString(cfg, "courtesyToneUnlinked", [&radio2](const char* c) { 
+        radio2.setCourtesyTone(LineRadio::COURTESY_UNLINKED, c); });
     getCfgUint(cfg, "courtesyDelay",  [&radio2](unsigned i) { radio2.setCourtesyDelay(i); });
     getCfgUint(cfg, "rxDelay",  [&radio2](unsigned i) { radio2.setCaptureDelay(i); });
 
@@ -246,112 +289,26 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
             }
         }
 
-        // Resolve the COS signal
-        string aslCosDevice;
-        if (cfg["aslCosDevice"].is_string()) 
-            aslCosDevice = cfg["aslCosDevice"].get<std::string>();
-        string aslCosSignal;
-        if (cfg["aslCosSignal"].is_string()) 
-            aslCosSignal = cfg["aslCosSignal"].get<std::string>();
-        
-        if (!aslCosDevice.empty()) {
-            if (aslCosDevice.starts_with("usbaud ")) {
-                string cosDev;
-                int rc3 = resolveUSBHIDDevice(log, aslCosDevice.substr(7).c_str(), cosDev);
-                if (rc3 < 0) {
-                    log.error("Unable to resolve COS HID [%s] %d", aslCosDevice.c_str(), rc3);
-                    return -1;
-                } 
-                else {
-                    log.important("COS HID [%s] mapped to [%s]", aslCosDevice.c_str(), cosDev.c_str());
-                    rc = signalIn.openHid(cosDev.c_str(), aslCosSignal.c_str());
-                    if (rc < 0) {
-                        log.error("Failed to open HID signal in connection %d", rc);
-                        return -1;
-                    }
-                }
-            }
-            else if (aslCosDevice.starts_with("usbser ")) {
-                string cosDev;
-                int rc3 = resolveUSBSerialDevice(aslCosDevice.substr(7).c_str(), cosDev);
-                if (rc3 < 0) {
-                    log.error("Unable to resolve COS Serial [%s] %d", aslCosDevice.c_str(), rc3);
-                    return -1;
-                } 
-                else {
-                    log.important("COS Serial [%s] mapped to [%s]", aslCosDevice.c_str(), cosDev.c_str());
-                    rc = signalIn.openSerial(cosDev.c_str(), aslCosSignal.c_str());
-                    if (rc < 0) {
-                        log.error("Failed to open serial signal in connection %d", rc);
-                        return -1;
-                    }
-                }
-            }
-
-            // Deal with signal inversion
-            string cosInvert;
-            if (cfg["aslCosInvert"].is_string()) 
-                cosInvert = cfg["aslCosInvert"].get<std::string>();
-            signalIn.setInvert(cosInvert == "1");
-        }
-        else {
+        // The COS and PTT signals. A device that isn't there (or goes away later) is 
+        // looked for until it's back, and one signal doesn't keep the other from working.
+        auto str = [&cfg](const char* k) {
+            return cfg.contains(k) && cfg[k].is_string() ? cfg[k].get<std::string>() : std::string();
+        };
+        const string aslCosDevice = str("aslCosDevice"), aslCosSignal = str("aslCosSignal");
+        signalIn.setInvert(str("aslCosInvert") == "1");
+        if (!aslCosDevice.empty())
+            connectSignal(log, signalIn, "COS", aslCosDevice, aslCosSignal, str("aslCosInvert") == "1");
+        else
             signalIn.close();
-        }
 
-        // Resolve the PTT signal
-        string aslPttDevice;
-        if (cfg["aslPttDevice"].is_string()) 
-            aslPttDevice = cfg["aslPttDevice"].get<std::string>();
-        string aslPttSignal;
-        if (cfg["aslPttSignal"].is_string()) 
-            aslPttSignal = cfg["aslPttSignal"].get<std::string>();
-
-        if (!aslPttDevice.empty()) {
-
-            // Deal with signal inversion. This is done first because the open() will 
-            // assert the initial state of the signal.
-            string pttInvert;
-            if (cfg["aslPttInvert"].is_string()) 
-                pttInvert = cfg["aslPttInvert"].get<std::string>();
-            signalOut.setInvert(pttInvert == "1");
-
-            if (aslPttDevice.starts_with("usbaud ")) {
-                string pttDev;
-                int rc3 = resolveUSBHIDDevice(log, aslPttDevice.substr(7).c_str(), pttDev);
-                if (rc3 < 0) {
-                    log.error("Unable to resolve PTT HID [%s] %d", aslPttDevice.c_str(), rc3);
-                    return -1;
-                } 
-                else {
-                    log.important("PTT HID [%s] mapped to [%s]", aslPttDevice.c_str(),
-                        pttDev.c_str());
-                    rc = signalOut.openHid(pttDev.c_str(), aslPttSignal.c_str());
-                    if (rc < 0) {
-                        log.error("Failed to open HID signal out connection %d", rc);
-                        return -1;
-                    }
-                }
-            }
-            else if (aslPttDevice.starts_with("usbser ")) {
-                string pttDev;
-                int rc3 = resolveUSBSerialDevice(aslPttDevice.substr(7).c_str(), pttDev);
-                if (rc3 < 0) {
-                    log.error("Unable to resolve PTT Serial [%s] %d", aslPttDevice.c_str(), rc3);
-                    return -1;
-                } 
-                else {
-                    log.important("PTT Serial [%s] mapped to [%s]", aslPttDevice.c_str(), pttDev.c_str());
-                    rc = signalOut.openSerial(pttDev.c_str(), aslPttSignal.c_str());
-                    if (rc < 0) {
-                        log.error("Failed to open serial signal in connection %d", rc);
-                        return -1;
-                    }
-                }
-            }
-        }
-        else {
+        // Deal with signal inversion first because the open will assert the initial 
+        // state of the signal.
+        const string aslPttDevice = str("aslPttDevice"), aslPttSignal = str("aslPttSignal");
+        signalOut.setInvert(str("aslPttInvert") == "1");
+        if (!aslPttDevice.empty())
+            connectSignal(log, signalOut, "PTT", aslPttDevice, aslPttSignal, str("aslPttInvert") == "1");
+        else
             signalOut.close();
-        }
     }
     else {
         log.error("Setup mode invalid: %s", setupMode.c_str());

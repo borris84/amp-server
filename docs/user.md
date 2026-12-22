@@ -50,7 +50,7 @@ tab (see below).
 * If you expect to receive inbound calls make sure that your IAX port is opened/forwarded through your firewall/NAT system.
 * If you expect to receive inbound calls make sure that your IAX port is opened on any Linux/Windows firewall tools that are 
 running on your machine (if applicable).
-* You can test your network connection using the 61057 parrot. If the 61057 parrot
+* You can test your network connection using the 55553 parrot. If the 55553 parrot
 tells you that your "network test succeeded" that means that your firewall is open
 and that you can accept inbound calls.
 
@@ -414,7 +414,7 @@ This list is entered on the Configuration Tab.
 The list should be comma-separated with a colon between the node number and text description.
 For example:
 
-    2002:ASL Parrot,61057:ASL Parrot,672731:AMP Hub,27339:East Cost Reflector,51018:W6EK SFARC
+    2002:ASL Parrot,55553:ASL Parrot,672731:AMP Hub,27339:East Cost Reflector,51018:W6EK SFARC
 
 Be sure to press "Save" at the bottom of the screen after making a configuration change.
 
@@ -444,7 +444,7 @@ your radio transmitter or (b) your speaker on a radio-less node. This level is
 displayed on the "USB TX" line of the level meter on the Home tab. It is important
 to adjust your system to avoid excessive deviation on a transmitter. 
 
-Use the 61057 parrot to test audio and get feedback on your level. Good receive audio
+Use the 55553 parrot to test audio and get feedback on your level. Good receive audio
 should peak around -6dB. 
 
 > [!NOTE]
@@ -470,7 +470,7 @@ call is accepted by a parrot but not by other nodes it is likely that your
 registration is invalid. Check your password.
 * The ASL registration process takes some time to propagate. When your node
 first starts up your calls may not be accepted. Wait about 10 minutes and try again.
-* Test using parrot 61057 **before asking for network help**. This parrot will provide 
+* Test using parrot 55553 **before asking for network help**. This parrot will provide 
 information about whether (a) your node is registered and (b) whether your 
 node is reachable from the outside.
 
@@ -596,22 +596,40 @@ to install this using sudo apt install pavucontrol.)
 * Find your USB audio device.
 * Select the "Off" profile on the drop-down menu.
 
+# Courtesy Tones
+
+A courtesy tone plays on your radio (or speaker) when a transmission ends. They are off
+until you check **Courtesy Tones** on the configuration page. There are three:
+
+- **Tone After You Key (Stations Linked):** your own carrier detect (COS, or the PTT button
+  of a microphone) went away, and at least one node, app or EchoLink station is linked.
+- **Tone After A Linked Station Keys:** a linked station stopped talking.
+- **Tone After You Key (Nothing Linked):** as the first one, but nobody is there to hear you.
+
+Each is (frequency,0,milliseconds,level); a frequency of 0 is a pause. Several in a row make
+a melody: `(440,0,100,2048)(660,0,100,2048)`. The default is `(440,0,100,2048)` for all of
+them, and an empty one is silent. **Courtesy Delay** is the wait before the tone. With a
+radio, the first and third key your transmitter for the tone.
+
 # EchoLink
 
-EchoLink stations can connect to your node. They come in on a node of their own (a
-private node number such as 1999, which you pick), and that node is always linked to
-your node, so everybody hears everybody. Set it up in the **EchoLink** section of the
-configuration page:
+EchoLink stations can connect to your node, and everybody hears everybody. They connect
+to your EchoLink call sign (or its EchoLink number), not to an AllStarLink node number.
+Set it up in the **EchoLink** section of the configuration page:
 
-- **EchoLink:** On. Turning it on or off, or another node number, takes a restart of
-  the server; the other settings take effect when you save.
-- **EchoLink's Node Number:** a private node number that isn't your node's.
+- **EchoLink:** On. Turning it on or off takes a restart of the server; the other
+  settings take effect when you save.
 - **EchoLink Call Sign** and **EchoLink Password:** the ones EchoLink validated for you
   (a link node is your call sign with -L, a repeater -R).
 - **Location:** shown in the EchoLink directory, with how many stations are connected.
 - **Information:** what stations are shown when they connect (with who else is
   connected).
 - **Most Stations At Once:** 1 to 15.
+- **Internal Node Number:** leave it at 1999. Inside the server, EchoLink stations are on
+  a private node of their own, which is always linked to yours: EchoLink station → private
+  node 1999 → your node. EchoLink itself knows nothing about it. It is there so that
+  EchoLink stations have allow/deny lists and statistics of their own (you see the number
+  in those commands). Change it only if you use 1999 for something else.
 
 Your router needs UDP ports 5198 and 5199 forwarded to the server (and TCP 5200 out,
 which routers allow anyway). EchoLink's ports are fixed, so only one EchoLink station
@@ -748,7 +766,7 @@ below.
 
 When a call is made:
 * The caller places a call to an Ampersand node. The protocol includes the caller's call sign in the initial message.
-* The called node uses the ASL stats API (ex: http://stats.allstarlink.org/api/stats/61057) to 
+* The called node uses the ASL stats API (ex: http://stats.allstarlink.org/api/stats/55553) to 
 validate that the caller's call sign is associated with the node number that they are calling from.
 * The called node uses the caller's call sign to check the ampr.org domain for the caller's public key.
 * The called node sends back an Ed25519 authentication challenge to the caller.

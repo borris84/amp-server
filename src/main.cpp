@@ -450,11 +450,19 @@ int main(int argc, const char** argv) {
     } catch (std::exception& ex) {
     }
     auto cfgStr = [](const json& c, const char* k, const char* d = "") {
-        if (c.contains(k) && c[k].is_string()) return c[k].get<std::string>();
+        // (a field left empty on the page is the default too)
+        if (c.contains(k) && c[k].is_string() && !c[k].get<std::string>().empty()) 
+            return c[k].get<std::string>();
         if (c.contains(k) && c[k].is_number_integer()) return std::to_string(c[k].get<int>());
         return std::string(d);
     };
-    const string elNode = cfgStr(elCfg, "echolinkEnable") == "ON" ? cfgStr(elCfg, "echolinkNode") : "";
+    // (the number is only used inside this program and in its lists, so there is no need
+    // to pick one, but it can't be the radio node's)
+    auto elNodeOf = [&cfgStr](const json& c) {
+        const string n = cfgStr(c, "echolinkNode", "1999");
+        return n == "1999" && cfgStr(c, "node") == n ? string("1998") : n;
+    };
+    const string elNode = cfgStr(elCfg, "echolinkEnable") == "ON" ? elNodeOf(elCfg) : "";
     const string radioNode = cfgStr(elCfg, "node");
     amp::Bridge bridgeEL(log, traceLog, clock, router, amp::BridgeCall::Mode::NORMAL, LINE_ID_BRIDGE_EL,
         0, 0, 0, 1, LINE_ID_NOWHERE, 0, elCallBank, EL_MAX_CALLS);
@@ -487,7 +495,7 @@ int main(int argc, const char** argv) {
         if (key == echoApplied)
             return;
         echoApplied = key;
-        if (cfgStr(c, "echolinkNode") != elNode || cfgStr(c, "echolinkEnable") != "ON")
+        if (elNodeOf(c) != elNode || cfgStr(c, "echolinkEnable") != "ON")
             log.info("EchoLink: turning it on or off, or another node, takes a restart");
         if (lc.call.empty() || password.empty()) {
             log.error("EchoLink needs a call sign and a password: no EchoLink");
@@ -603,6 +611,11 @@ int main(int argc, const char** argv) {
     LineUsb radio2(log, clock, router, 2, 1, LINE_ID_BRIDGE, Message::UNKNOWN_CALL_ID, 
         LINE_ID_SIGNAL_OUT, LINE_ID_IAX);
     router.addRoute(&radio2, 2);
+    // Linked stations, for the courtesy tones: nodes and apps, and EchoLink stations 
+    // (they are in a node of their own, which is always linked to this one)
+    radio2.setLinkCounter([&bridge10, &bridgeEL]() {
+        return bridge10.getCallCount(LINE_ID_IAX) + bridgeEL.getCallCount(LINE_ID_ECHOLINK);
+    });
 
     // This manages the COS signal detect
     amp::SignalIn signalIn3(log, clock, router, 2, 

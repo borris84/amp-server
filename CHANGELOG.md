@@ -2,6 +2,28 @@
 
 ## Unreleased (borris84 fork)
 
+* COS and PTT come back by themselves when a USB interface is unplugged and plugged in 
+again, or drops off for a moment (ex: not enough power). Before, they stayed dead until a
+restart or a save. COS can't stay stuck on when its device goes away or another one is
+picked, a COS device that isn't there doesn't keep PTT from working, the two can't close or
+share each other's device, and the log shows which signal is used, not only the device.
+
+* Switching from AllStarLink without unplugging the USB interface: AllStarLink's drivers can
+leave its HID interface without a kernel driver (no /dev/hidraw, "Unable to resolve COS HID
+... -3"). The service gives it back when it starts.
+
+* Courtesy tones: a check box turns them on, **off by default**, and there are three: after
+you key with stations linked, after a linked station keys, and after you key with nothing
+linked. All are 440 Hz for 100 ms until you change them. This replaces the one tone there
+was ("courtesyTone"), which was always on: its setting isn't used any more.
+
+* The default favorites have 55553 (Parrot) instead of 61057, which is gone. A node that has
+saved its favorites keeps them.
+
+* EchoLink on the configuration page: its fields could not be filled in on a node that never
+had EchoLink settings. The private node that it uses inside the server is 1999 by itself,
+and is explained and moved to the end. Directory Servers left empty means EchoLink's own.
+
 * App login (ASL App Authentication, ASL002): **Connect As** on the configuration page is
 a node (the node number and its password, as before) or an app (an allstarlink.org call
 sign and password, as the AllStarLink apps use). As an app the server has no node number
