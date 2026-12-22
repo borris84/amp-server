@@ -606,6 +606,14 @@ Start with 100 to 300 and use the shortest that works: if the ends of words are 
 it's too long. (It was called Receive Audio Delay before, and is `rxDelay` in the
 settings file.) This is only for your own receiver, not for the nodes that are linked.
 
+# Start Trim
+
+If the push-to-talk switch of your microphone (or your receiver) makes a click at the start of 
+each transmission, **Start Trim (ms)** on the configuration page silences it: everything until 
+that long after carrier detect (COS) starts. Unlike the squelch tail trim it doesn't delay
+anything, and it is exact to the millisecond. 0 is off. Start with 10 and go up until the click 
+is gone; if the start of your first word is missing, it's too long. The two can be used together.
+
 # Noise Reduction
 
 **Receive Noise Reduction (RNNoise)** on the configuration page takes background noise out of

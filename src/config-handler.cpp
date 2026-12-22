@@ -134,6 +134,7 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
         radio2.setCaptureFilter(strcmp(c, "1") == 0 ? std::make_unique<amp::NoiseReducer>() : nullptr); });
     getCfgUint(cfg, "courtesyDelay",  [&radio2](unsigned i) { radio2.setCourtesyDelay(i); });
     getCfgUint(cfg, "rxDelay",  [&radio2](unsigned i) { radio2.setCaptureDelay(i); });
+    getCfgUint(cfg, "rxStartTrim",  [&radio2](unsigned i) { radio2.setCaptureStartTrim(std::min(i, 1000u)); });
 
     getCfgString(cfg, "node", [&log, &bridge10, &iax2Channel1](const char* localNode) {
         if (localNode[0] != 0) {

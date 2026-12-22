@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* Start Trim on the configuration page: silences the first milliseconds of each transmission
+that the node receives, for a push-to-talk switch that clicks. Off (0) by default. 
+
 * Opus: the last few milliseconds of a transmission were heard at the start of the next one
 (a click, or a bit of a word). Fixed for what is sent and what is received; it is gone 
 completely when the other end has this version too.
