@@ -66,6 +66,7 @@
 #include "SignalOut.h"
 #include "TimerTask.h"
 #include "QueueConsumer.h"
+#include "NodeDatabase.h"
 #include "TTSServiceSimple.h"
 
 // And a few things from AMP Server
@@ -574,6 +575,17 @@ int main(int argc, const char** argv) {
         else if (!links.all().empty())
             log.info("%u permanent link(s) from %s", (unsigned)links.all().size(), file.c_str());
         bridge10.setLinks(&links);
+    }
+
+    // AllStarLink's list of nodes (fetched once a day), so that *3 and a node number is 
+    // dialed with its last digit
+    amp::NodeDatabase nodeList(log);
+    {
+        const char* file = getenv("AMP_ASTDB_FILE");
+        const char* url = getenv("AMP_ASTDB_URL");
+        nodeList.start(file && file[0] ? string(file) : string("/var/lib/amp-server/astdb.txt"), 
+            url ? (strcmp(url, "OFF") == 0 ? "" : url) : "https://allmondb.allstarlink.org/");
+        bridge10.setDialList(&nodeList);
     }
     amp::BridgeNodeActions nodeActions(bridge10, linkActions);
     control.setActions(&nodeActions);
