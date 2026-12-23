@@ -2,6 +2,12 @@
 
 ## Unreleased (borris84 fork)
 
+* Speech on the radio: nodes that connect and disconnect, connections that fail, and command
+mode. Off until it is turned on under Speech on the configuration page, which has the engine, 
+accent, voice, speed, pitch and volume, and plays them in the browser. eSpeak NG and TGSpeechBox
+come with amp-server; the installer can build DECtalk. Speech is played over the conversation, 9 dB
+quieter while someone talks (or it waits until nobody does), says nodes by number, call sign or both,
+and can read text messages. See "Speech" in docs/user.md.
 * DTMF can be sent to another node: Send DTMF on the main page takes any number of digits at
 once, for the node that is connected, one that you choose, or this node, and says what was
 sent. The DTMF buttons go there too (they only ever went to this node).

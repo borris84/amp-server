@@ -46,3 +46,6 @@
 [submodule "libg722"]
 	path = libg722
 	url = https://github.com/sippy/libg722.git
+[submodule "TGSpeechBox"]
+	path = TGSpeechBox
+	url = https://github.com/tgeczy/TGSpeechBox.git

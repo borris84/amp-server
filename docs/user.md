@@ -661,6 +661,40 @@ this node, or one of the nodes by number. The DTMF buttons go to the same place.
 the parrot (55553), 4 is a 1 kHz tone and 6 a real time echo. Digits for other nodes go as 
 data, as AllStarLink's own software sends them, not as sound.
 
+# Speech
+
+With **Speech On The Radio** checked on the configuration page, your radio says which nodes 
+connect and disconnect, when a connection fails, and when command mode starts and ends (in place 
+of its tones). It is off until you check it. It is only for your radio: the nodes that you are
+connected to don't hear it, except that a node that gives yours a DTMF command is told what came 
+of it. **Announce Connections** can limit it to what follows a DTMF command. EchoLink stations and 
+permanent links that can't be reached aren't announced.
+
+- **Say Nodes By** is the node number, the call sign, or both. The call sign comes from the 
+  AllStarLink node list; a node that isn't in it is said by its number.
+- **Read Text Messages** reads what connected nodes send to yours or to everyone (`rpt sendtext` 
+  and `rpt sendall` on AllStarLink), and EchoLink chat. It is off until you check it, because your
+  radio then transmits whatever anyone who is connected writes. Up to 300 characters of a message
+  are read, and no more than three wait at a time.
+- **Lower Speech While Someone Talks**: speech never interrupts the conversation. It is played over
+  it, this much quieter (9 dB unless you change it, 0 for no difference).
+- **Wait Until Nobody Is Transmitting** holds speech until your receiver and the network have been
+  quiet for a second. Up to ten things wait; after that the oldest is left out. If someone 
+  starts talking once the speech has started, it goes on at the lower volume.
+
+There are three engines. All of them are small enough for a Raspberry Pi Zero 2 W:
+
+- **eSpeak NG**, with a British accent unless you choose another one.
+- **TGSpeechBox**, a formant synthesizer in the style of DECtalk and Eloquence.
+- **DECtalk**, if you installed it. It has no open licence, so it isn't part of amp-server: the 
+  installer builds it on your computer if you ask for it. It starts at 300 words a minute and a
+  pitch of 35 when you choose it. To add it later:
+
+        curl -fsSL https://borris84.github.io/ampersand/install.sh | sudo bash -s -- --install amp-server --with-dectalk
+
+**Listen** plays a text in your browser with the engine, voice, speed, pitch and volume that are on 
+the page, without transmitting or saving anything. The volume is the same for all engines at 0 dB.
+
 # Courtesy Tones
 
 A courtesy tone plays on your radio (or speaker) when a transmission ends. They are off

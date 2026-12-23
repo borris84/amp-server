@@ -175,6 +175,8 @@ add_executable(amp-server
   amp-core/src/TraceLog.cpp
   amp-core/src/SerialUtil.cpp
   amp-core/src/KerchunkFilter.cpp
+  amp-core/src/SpeechService.cpp
+  amp-core/src/Loudness.cpp
   amp-core/src/TTSServiceSimple.cpp
   kc1fsz-tools-cpp/src/Common.cpp
   kc1fsz-tools-cpp/src/NetUtils.cpp
@@ -293,6 +295,15 @@ if (AMP_LAME_LIB AND AMP_SHOUT_LIB AND AMP_LAME_INCLUDE AND AMP_SHOUT_INCLUDE)
 else()
   message(STATUS "Icecast streaming disabled (libmp3lame and libshout not found)")
 endif()
+
+# TGSpeechBox (MIT), one of the speech engines, as a program of its own: SpeechService
+# runs it. It gets its pronunciation from eSpeak NG's library when it runs.
+file(GLOB TGSB_SOURCES TGSpeechBox/src/*.cpp TGSpeechBox/src/frontend/*.cpp 
+  TGSpeechBox/src/frontend/passes/*.cpp)
+add_executable(amp-server-tgsb TGSpeechBox/tools/tgsbRender.cpp ${TGSB_SOURCES})
+target_compile_options(amp-server-tgsb PRIVATE -O2 -w)
+target_include_directories(amp-server-tgsb PRIVATE TGSpeechBox/src TGSpeechBox/src/frontend)
+target_link_libraries(amp-server-tgsb -s ${CMAKE_DL_LIBS} pthread)
 
 # The command that local scripts use to ask the server questions (like
 # "asterisk -rx" with app_rpt): amp-server-rx "rpt show variables <node>"

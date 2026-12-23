@@ -68,6 +68,7 @@
 #include "QueueConsumer.h"
 #include "NodeDatabase.h"
 #include "TTSServiceSimple.h"
+#include "SpeechService.h"
 
 // And a few things from AMP Server
 #include "LocalRegistryStd.h"
@@ -112,6 +113,7 @@ static const char* PUBLIC_USER = "radio";
 #define LINE_ID_SIGNAL_OUT (31)
 #define LINE_ID_BRIDGE (10)
 #define LINE_ID_TTS_SIMPLE (19)
+#define LINE_ID_SPEECH (20)
 
 static void sigHandler(int sig);
 
@@ -361,7 +363,7 @@ int main(int argc, const char** argv) {
     // The Bridge is what provides the audio conference capability. The various 
     // Lines connect to the Bridge.
     amp::Bridge bridge10(log, traceLog, clock, router, amp::BridgeCall::Mode::NORMAL, 10, 
-        0, 0, 0, 1, LINE_ID_STATS, LINE_ID_TTS_SIMPLE, callBank, MAX_CALLS);
+        LINE_ID_SPEECH, 0, 0, 1, LINE_ID_STATS, LINE_ID_TTS_SIMPLE, callBank, MAX_CALLS);
     router.addRoute(&bridge10, 10);
     bridge10.setStats(&statsCounters);
 
@@ -676,6 +678,21 @@ int main(int argc, const char** argv) {
     webUi.setUiPWd(uiPwd);
     // The permanent links on the page, and its Disconnect All (as ilink 6)
     webUi.setActions(&nodeActions);
+    webUi.setSpeech(amp::SpeechService::engines, 
+        [](const json& settings, const string& text, string& err) {
+            // (one at a time: this is a small computer)
+            static std::mutex one;
+            std::lock_guard<std::mutex> lock(one);
+            vector<int16_t> pcm;
+            if (!amp::SpeechService::speak(amp::SpeechService::parse(settings), text, pcm, err))
+                return string();
+            return amp::SpeechService::wav48k(pcm);
+        });
+
+    // What the bridge has to say, by one of the speech engines (speechEnable)
+    amp::SpeechService speech(log, respQueueConsumer);
+    router.addRoute(&speech, LINE_ID_SPEECH);
+    speech.start();
 
     // Get the UI thread going. 
     std::thread webUiThread(amp::WebUi::uiThread, &webUi, &respQueueConsumer,
@@ -687,7 +704,7 @@ int main(int argc, const char** argv) {
     amp::ConfigPoller cfgPoller(log, cfgFileName.c_str(), 
         // This function will be called on any update to the configuration document.
         [&log, &webUi, &iax2Channel1, &appAuthValidator, &appTokenSource, &locReg, &locAuth, &radio2, 
-        &signalIn3, &signalOut31, &bridge10, &sdrcLine5, &applyEchoLink,
+        &signalIn3, &signalOut31, &bridge10, &sdrcLine5, &applyEchoLink, &speech,
          iaxPort]
         (const json& cfg) {
 
@@ -715,6 +732,12 @@ int main(int argc, const char** argv) {
                 return;
             }
             applyEchoLink(cfg);
+            const amp::SpeechService::Settings s = amp::SpeechService::parse(cfg);
+            speech.setSettings(s);
+            using Names = amp::Bridge::RadioSpeech::Names;
+            bridge10.setRadioSpeech({ .on = s.on, .all = s.all, .hold = s.hold, .messages = s.messages,
+                .duckDb = (float)s.duck, 
+                .names = s.names == "both" ? Names::BOTH : s.names == "call" ? Names::CALL : Names::NODE });
         },
         // This function will be called once on startup
         [&log, &iax2Channel1, &callNode]

@@ -37,7 +37,7 @@ jobs:
               libmp3lame-dev libshout3-dev > /dev/null
             git config --global --add safe.directory "*"
             cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DAMP_RELEASE_VERSION=$VERSION
-            cmake --build build -j$(nproc) --target amp-server amp-server-rx
+            cmake --build build -j$(nproc) --target amp-server amp-server-rx amp-server-tgsb
             scripts/package-release.sh $VERSION $ARCH build dist'
       - uses: actions/upload-artifact@v4
         with:
