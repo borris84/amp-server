@@ -176,6 +176,7 @@ add_executable(amp-server
   amp-core/src/SerialUtil.cpp
   amp-core/src/KerchunkFilter.cpp
   amp-core/src/SpeechService.cpp
+  amp-core/src/SpeechEnginesLinux.cpp
   amp-core/src/Loudness.cpp
   amp-core/src/TTSServiceSimple.cpp
   kc1fsz-tools-cpp/src/Common.cpp

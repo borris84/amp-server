@@ -635,7 +635,7 @@ with `*`:
 | *3nnnnn  | Connects to a node (transceive) |
 | *4nnnnn  | Command mode: the digits after it go to node nnnnn, which must be connected, until `#` |
 | *71      | Disconnects everything except the permanent links |
-| *76      | Your own node's parrot          |
+| *76      | Your own node's parrot: it plays back what you send, and says how loud it was if [speech](#speech) is on. `#` or `*76` ends it |
 
 A command is carried out with its last digit when it can't be anything else. For that the program has
 AllStarLink's list of nodes, which it downloads after it starts and then once a day, and keeps in 

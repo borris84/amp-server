@@ -2,6 +2,8 @@
 
 ## Unreleased (borris84 fork)
 
+* The parrot (`*76`) can be left with `#` or `*76` again, and says how loud the recording was ("Level is 
+good.") after the peak and the average, before it plays it. Its white noise (DTMF 3) was silent.
 * Speech on the radio: nodes that connect and disconnect, connections that fail, and command
 mode. Off until it is turned on under Speech on the configuration page, which has the engine, 
 accent, voice, speed, pitch and volume, and plays them in the browser. eSpeak NG and TGSpeechBox
