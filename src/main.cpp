@@ -632,6 +632,9 @@ int main(int argc, const char** argv) {
     radio2.setLinkCounter([&bridge10, &bridgeEL]() {
         return bridge10.getCallCount(LINE_ID_IAX) + bridgeEL.getCallCount(LINE_ID_ECHOLINK);
     });
+    radio2.setListenerCounter([&bridge10, &bridgeEL]() {
+        return bridge10.getListenerCount(LINE_ID_IAX) + bridgeEL.getCallCount(LINE_ID_ECHOLINK);
+    });
 
     // This manages the COS signal detect
     amp::SignalIn signalIn3(log, clock, router, 2, 

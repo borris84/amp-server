@@ -703,19 +703,21 @@ the page, without transmitting or saving anything. The volume is the same for al
 # Courtesy Tones
 
 A courtesy tone plays on your radio (or speaker) when a transmission ends. They are off
-until you check **Courtesy Tones** on the configuration page. There are three:
+until you check **Courtesy Tones** on the configuration page. There are four:
 
 - **Tone After You Key (Stations Linked):** your own carrier detect (COS, or the PTT button
   of a microphone) went away, and at least one node, app or EchoLink station is linked.
 - **Tone After A Linked Station Keys:** a linked station stopped talking.
 - **Tone After You Key (Nothing Linked):** as the first one, but nobody is there to hear you.
+- **Tone After You Key (Monitor Mode):** as the first one, but you only monitor what is linked, so
+  nobody hears you. If at least one linked station does hear you, the first one plays.
 
 Each is (frequency,milliseconds,level), with up to four frequencies that play together:
 `(500,400,50,2048)` is 500 and 400 Hz for 50 ms. The level is that of each frequency (32767
 is full scale; they are turned down together if they would clip). A frequency of 0 is a
-pause. Several in a row make a melody: `(440,100,2048)(660,100,2048)`. The default is `(440,0,100,2048)` for all of
-them, and an empty one is silent. **Courtesy Delay** is the wait before the tone. With a
-radio, the first and third key your transmitter for the tone.
+pause. Several in a row make a melody: `(440,100,2048)(660,100,2048)`. The default is `(440,0,100,2048)`, and
+`(660,0,100,2048)(440,0,100,2048)` (high, then low) for monitor mode. An empty one is silent. **Courtesy Delay** is the wait before the tone. With a
+radio, all but the second key your transmitter for the tone.
 
 # EchoLink
 
