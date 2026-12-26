@@ -887,7 +887,7 @@ below.
 
 When a call is made:
 * The caller places a call to an Ampersand node. The protocol includes the caller's call sign in the initial message.
-* The called node uses the ASL stats API (ex: http://stats.allstarlink.org/api/stats/55553) to 
+* The called node uses the ASL stats API (ex: https://api.allstarlink.org/v1/stats/55553) to 
 validate that the caller's call sign is associated with the node number that they are calling from.
 * The called node uses the caller's call sign to check the ampr.org domain for the caller's public key.
 * The called node sends back an Ed25519 authentication challenge to the caller.
