@@ -367,6 +367,14 @@ int main(int argc, const char** argv) {
     router.addRoute(&bridge10, 10);
     bridge10.setStats(&statsCounters);
 
+    // The delay of what comes in from the network, which gives late frames time to get here
+    const char* jitterMin = getenv("AMP_JITTER_MIN_MS");
+    const char* jitterMax = getenv("AMP_JITTER_MAX_MS");
+    const int jitterMinMs = std::clamp(jitterMin && *jitterMin ? atoi(jitterMin) : 40, 20, 500);
+    const int jitterMaxMs = std::clamp(jitterMax && *jitterMax ? atoi(jitterMax) : 200, jitterMinMs, 500);
+    bridge10.setJitterBuffer(jitterMinMs, jitterMaxMs);
+    log.info("Jitter buffer %d to %d ms", jitterMinMs, jitterMaxMs);
+
     // What the parrot (*76) says after a recording, and how long it waits before it 
     // speaks (parrotSummaryFile and parrotSpeakDelayMs in the configuration file, or
     // AMP_PARROT_SUMMARY_FILE and AMP_PARROT_SPEAK_DELAY_MS). The summary file is read 
@@ -545,6 +553,7 @@ int main(int argc, const char** argv) {
         bridgeEL.setEchoLinkLine(LINE_ID_ECHOLINK);
         // (*3 and an EchoLink number on the radio: the station joins EchoLink's node)
         bridge10.setEchoLinkLine(LINE_ID_ECHOLINK);
+        bridgeEL.setJitterBuffer(jitterMinMs, jitterMaxMs);
         applyEchoLink(elCfg);
         localLink.start();
     }

@@ -601,6 +601,23 @@ to install this using sudo apt install pavucontrol.)
 * Find your USB audio device.
 * Select the "Off" profile on the drop-down menu.
 
+# Audio Delay (Jitter Buffer)
+
+The audio that comes in is held for a moment, so that packets that are late still get here in 
+time to be played. How long follows what each connection needs: about 40 to 60 ms on a good one,
+up to 200 ms on a bad one. It was always 200 ms before.
+The settings are in `/etc/amp-server.env` (create it if there isn't one, then restart amp-server):
+
+    AMP_JITTER_MIN_MS=40        # the default; 20 to 500
+    AMP_JITTER_MAX_MS=200       # the default
+
+- It is set at the start of each transmission, from how late the packets were before. The first
+  transmission of a call starts at 100 ms, because nothing is known yet.
+- When packets keep coming too late in the middle of a transmission, the delay goes up at once.
+- If you hear short dropouts on a bad connection, raise the minimum. The same number for both is
+  a fixed delay: `200` and `200` is how it was.
+- The log says what it is: "Start TS ..., delay 40 ms".
+
 # Squelch Tail Trim
 
 If your receiver lets a burst of noise through when a signal goes away, **Squelch Tail Trim

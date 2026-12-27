@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* Less delay: what comes in from the network was always held for 200 ms, so that late packets could still 
+be played. Now it is held for as long as each connection needs, 40 to 200 ms (`AMP_JITTER_MIN_MS` and 
+`AMP_JITTER_MAX_MS` in `/etc/amp-server.env`). See "Audio Delay" in docs/user.md.
 * The version that AllStarLink's stats show says which program it is: "amp-server-2026.12.28", not only "2026.12.28".
 * AllStarLink's new stats system: the links to a node's stats on the web page go to its new address, 
 www.allstarlink.org/stats.
