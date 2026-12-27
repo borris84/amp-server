@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* DTMF commands for the permanent links, with AllStarLink 3's numbers: `*811` and a node removes one, `*812` makes one 
+in monitor mode and `*813` in transceive mode. `*806` is the same as `*71`: it disconnects everything except the 
+permanent links.
 * What the receiver or microphone hears is never sent on over -2 dBFS: a limiter with a look-ahead of 1 ms, 
 which is always on. The level meter shows the audio before it.
 * Speech: DECtalk has a field for its own commands on the configuration page, for custom voices 
