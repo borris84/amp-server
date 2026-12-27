@@ -770,7 +770,7 @@ int main(int argc, const char** argv) {
             const amp::SpeechService::Settings s = amp::SpeechService::parse(cfg);
             speech.setSettings(s);
             using Names = amp::Bridge::RadioSpeech::Names;
-            bridge10.setRadioSpeech({ .on = s.on, .all = s.all, .hold = s.hold, .messages = s.messages,
+            bridge10.setRadioSpeech({ .on = s.on, .all = s.all, .network = s.network, .hold = s.hold, .messages = s.messages,
                 .duckDb = (float)s.duck, 
                 .names = s.names == "both" ? Names::BOTH : s.names == "call" ? Names::CALL : Names::NODE });
         },

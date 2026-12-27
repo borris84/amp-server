@@ -737,6 +737,12 @@ connected to don't hear it, except that a node that gives yours a DTMF command i
 of it. **Announce Connections** can limit it to what follows a DTMF command. EchoLink stations and 
 permanent links that can't be reached aren't announced.
 
+- **Announce Connections**: "Those, and all nodes behind them" also announces the nodes that come and go farther out, 
+  and where: "Node 5 2 3 7 9 0 connected to node 5 0 6 3 1 1". AllStarLink nodes tell each other that, and an amp-hub does 
+  if `AMP_LINK_TELEMETRY=ON` is set there. Where nobody says it, you hear which of your own links the node is 
+  behind: "Node 5 2 3 7 9 0 connected behind node 5 0 6 3 1 7". What a node already has behind it when it connects isn't 
+  announced, a node that leaves is announced after about 10 seconds, and more than three at once are only 
+  counted. On a busy network that is a lot of talk.
 - **Say Nodes By** is the node number, the call sign, or both. The call sign comes from the 
   AllStarLink node list; a node that isn't in it is said by its number.
 - **Read Text Messages** reads what connected nodes send to yours or to everyone (`rpt sendtext` 
@@ -785,7 +791,9 @@ Each is (frequency,milliseconds,level), with up to four frequencies that play to
 `(500,400,50,2048)` is 500 and 400 Hz for 50 ms. The level is that of each frequency (32767
 is full scale; they are turned down together if they would clip). A frequency of 0 is a
 pause. Several in a row make a melody: `(440,100,2048)(660,100,2048)`. The default is `(440,0,100,2048)`, and
-`(660,0,100,2048)(440,0,100,2048)` (high, then low) for monitor mode. An empty one is silent. **Courtesy Delay** is the wait before the tone. With a
+`(660,0,100,2048)(440,0,100,2048)` (high, then low) for monitor mode. An empty one is silent. **Courtesy Delay** is the wait before the tone.
+It isn't used after a linked station that says that it unkeyed, as nearly all of them do: that tone plays right away.
+There is no tone after speech, the parrot or a recording, only after somebody has talked. With a
 radio, all but the second key your transmitter for the tone.
 
 # EchoLink
