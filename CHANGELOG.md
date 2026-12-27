@@ -2,6 +2,16 @@
 
 ## Unreleased (borris84 fork)
 
+* What the receiver or microphone hears is never sent on over -2 dBFS: a limiter with a look-ahead of 1 ms, 
+which is always on. The level meter shows the audio before it.
+* Speech: DECtalk has a field for its own commands on the configuration page, for custom voices 
+(ex: `[:np][:dv ap 90 pr 180]`).
+* Less delay between the radio and the rest: the audio is processed right after it comes from the sound card 
+(it waited for up to 20 ms), and the sound card is kept playing, because it takes about 30 ms to start 
+(`AMP_PLAY_DELAY_MS`, `AMP_TICK_ALIGN`). See "Audio Delay (Sound Card)" in docs/user.md.
+* All of the program is loaded when it starts, and not from the SD card when a part of it is first used, which 
+could hold up the audio.
+* Fixed: the second block of each transmission had the same time as the first one.
 * Less delay: what comes in from the network was always held for 200 ms, so that late packets could still 
 be played. Now it is held for as long as each connection needs, 40 to 200 ms (`AMP_JITTER_MIN_MS` and 
 `AMP_JITTER_MAX_MS` in `/etc/amp-server.env`). See "Audio Delay" in docs/user.md.

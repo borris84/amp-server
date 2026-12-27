@@ -43,6 +43,7 @@
 
 // All of this comes from AMP Core
 #include "TraceLog.h"
+#include "amp/Preload.h"
 #include "EventLoop.h"
 #include "Transcoder_Opus.h"
 #include "ThreadUtil.h"
@@ -636,6 +637,23 @@ int main(int argc, const char** argv) {
     LineUsb radio2(log, clock, router, 2, 1, LINE_ID_BRIDGE, Message::UNKNOWN_CALL_ID, 
         LINE_ID_SIGNAL_OUT, LINE_ID_IAX);
     router.addRoute(&radio2, 2);
+    // What the receiver (or microphone) hears is never sent on over -2 dBFS. This is a 
+    // protection: there is no setting for it on purpose.
+    radio2.setCaptureLimiter(-2.0f);
+    // Less delay: the audio tick right after each block from the sound card, and the 
+    // sound card kept playing, so that it doesn't have to start for each transmission
+    const char* tickAlign = getenv("AMP_TICK_ALIGN");
+    radio2.setTickAlign(!(tickAlign && strcmp(tickAlign, "OFF") == 0));
+    const char* playDelay = getenv("AMP_PLAY_DELAY_MS");
+    int playDelayMs = playDelay && *playDelay ? atoi(playDelay) : 25;
+    // (0: as it was, started for each transmission)
+    if (playDelayMs != 0)
+        playDelayMs = std::clamp(playDelayMs, 10, 100);
+    radio2.setPlayDelayMs(playDelayMs);
+    if (getenv("AMP_LOOP_STATS") && strcmp(getenv("AMP_LOOP_STATS"), "ON") == 0)
+        EventLoop::setStatsLog(true);
+    log.info("Sound card: play delay %d ms, tick lined up: %s", playDelayMs, 
+        tickAlign && strcmp(tickAlign, "OFF") == 0 ? "no" : "yes");
     // Linked stations, for the courtesy tones: nodes and apps, and EchoLink stations 
     // (they are in a node of their own, which is always linked to this one)
     radio2.setLinkCounter([&bridge10, &bridgeEL]() {
@@ -696,7 +714,12 @@ int main(int argc, const char** argv) {
             static std::mutex one;
             std::lock_guard<std::mutex> lock(one);
             vector<int16_t> pcm;
-            if (!amp::SpeechService::speak(amp::SpeechService::parse(settings), text, pcm, err))
+            // (on the radio, what is wrong in it is only left out)
+            const amp::SpeechService::Settings s = amp::SpeechService::parse(settings);
+            if (s.engine == "dectalk" && settings.contains("speechInit") && settings["speechInit"].is_string() &&
+                !(err = amp::SpeechService::checkInit(settings["speechInit"].get<string>())).empty())
+                return string();
+            if (!amp::SpeechService::speak(s, text, pcm, err))
                 return string();
             return amp::SpeechService::wav48k(pcm);
         });
@@ -782,6 +805,7 @@ int main(int argc, const char** argv) {
         tasks.push_back(&echoLine);
         tasks.push_back(&localLink);
     }
+    log.info("%lu KB of program loaded", amp::preloadProgram() / 1024);
     EventLoop::run(log, clock, 0, 0, tasks.data(), tasks.size(), nullptr, true);
 
     // #### TODO: At the moment there is no clean way to get out of the loop

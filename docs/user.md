@@ -452,6 +452,10 @@ to adjust your system to avoid excessive deviation on a transmitter.
 Use the 55553 parrot to test audio and get feedback on your level. Good receive audio
 should peak around -6dB. 
 
+What your receiver or microphone hears is never sent on over -2 dBFS: a limiter with a look-ahead of 1 ms 
+turns down what is louder. It is a protection, always on, and has no setting. The level meter shows 
+the audio before it. It can't repair audio that was already clipped by the sound card, so the advice above still holds.
+
 > [!NOTE]
 > The terminology can be counter-intuitive to users of radio-less nodes
 since they typically think of the audio that comes from their microphone as "transmit" 
@@ -618,6 +622,27 @@ The settings are in `/etc/amp-server.env` (create it if there isn't one, then re
   a fixed delay: `200` and `200` is how it was.
 - The log says what it is: "Start TS ..., delay 40 ms".
 
+# Audio Delay (Sound Card)
+
+The delay between the radio and the rest of amp-server is kept short in two ways:
+
+- The audio is processed right after each block (20 ms) comes from the sound card. Before, it 
+  waited for up to 20 ms.
+- The sound card is kept playing (silence, when there is nothing else), because it takes about
+  30 ms to start. New audio is put 25 ms behind what is being played.
+
+The settings, in `/etc/amp-server.env`:
+
+    AMP_PLAY_DELAY_MS=25        # the default; 10 to 100, or 0: started for each transmission
+    AMP_TICK_ALIGN=ON           # the default; OFF: not lined up with the sound card
+    AMP_LOOP_STATS=ON           # off by default: logs every 10 s how busy the program is
+
+- Less than 25 is a shorter delay, but if the computer is busy for a moment, there is a click. 
+  On a Raspberry Pi with a C-Media sound card, 20 was enough with nothing linked, but not 
+  when it had to encode for a linked node too.
+- The log says when that happens: "The sound card ran out of audio". If you see it often, use a 
+  higher number.
+
 # Squelch Tail Trim
 
 If your receiver lets a burst of noise through when a signal goes away, **Squelch Tail Trim
@@ -726,6 +751,13 @@ There are three engines. All of them are small enough for a Raspberry Pi Zero 2 
   pitch of 35 when you choose it. To add it later:
 
         curl -fsSL https://borris84.github.io/ampersand/install.sh | sudo bash -s -- --install amp-server --with-dectalk
+
+With DECtalk there is one more field, **DECtalk Initialization String**, for a voice of your own:
+`[:np][:dv ap 90 pr 180 hs 110]` is Perfect Paul with an average pitch of 90 Hz, a pitch range of 180 and a 
+larger head. It is used before everything that DECtalk says, after the voice, speed and pitch of the page, so what 
+is in it wins. Only commands for the voice can be used: `:np` and the other voices, `:name`, `:dv`, `:rate`, `:pitch`, `:gender`,
+`:comma`, `:period`, `:punct` and `:volume` (which makes no difference: use **Volume** on the page). **Listen** tells you if 
+there is another one; on the radio it is left out.
 
 **Listen** plays a text in your browser with the engine, voice, speed, pitch and volume that are on 
 the page, without transmitting or saving anything. The volume is the same for all engines at 0 dB.
