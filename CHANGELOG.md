@@ -7,6 +7,8 @@
 * Courtesy tones: there is none after speech, the parrot or a recording any more, only after somebody has talked.
 * Speech: **Announce Connections** can include the nodes that come and go behind the ones that you are connected to, 
 and which node each one is connected to. It is off until you choose it.
+* Speech: if the engine that you chose isn't installed, the radio's announcements use one that is (they were left 
+out), and the configuration page says how to install DECtalk.
 * DTMF commands for the permanent links, with AllStarLink 3's numbers: `*811` and a node removes one, `*812` makes one 
 in monitor mode and `*813` in transceive mode. `*806` is the same as `*71`: it disconnects everything except the 
 permanent links.

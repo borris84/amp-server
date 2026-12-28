@@ -765,6 +765,9 @@ There are three engines. All of them are small enough for a Raspberry Pi Zero 2 
 
         curl -fsSL https://borris84.github.io/ampersand/install.sh | sudo bash -s -- --install amp-server --with-dectalk
 
+If you choose DECtalk before it is installed, the configuration page shows this command, and the radio's 
+announcements use eSpeak NG until DECtalk is there. **Listen** only says that it isn't installed.
+
 With DECtalk there is one more field, **DECtalk Initialization String**, for a voice of your own:
 `[:np][:dv ap 90 pr 180 hs 110]` is Perfect Paul with an average pitch of 90 Hz, a pitch range of 180 and a 
 larger head. It is used before everything that DECtalk says, after the voice, speed and pitch of the page, so what 
