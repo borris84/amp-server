@@ -2,6 +2,10 @@
 
 ## Unreleased (borris84 fork)
 
+* Text, key-up and other messages from nodes are acknowledged right away, and again when they are sent again. Without 
+that, a SharkRF M1KE with newer firmware gave up on its call after some seconds and called again, over and over.
+* A node that calls again without having hung up replaces its earlier call (from the same address only). The log says 
+why a node hung up, when it gives a reason.
 * Speech: DECtalk said "comma" after a node number at the end of a sentence (ex: "Command mode") when 
 **Say Nodes By** is both the call sign and the number.
 * Speech: when a node connects or disconnects here, the announcements about nodes behind the links that still wait
