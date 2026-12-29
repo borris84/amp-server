@@ -49,3 +49,6 @@
 [submodule "TGSpeechBox"]
 	path = TGSpeechBox
 	url = https://github.com/tgeczy/TGSpeechBox.git
+[submodule "kanti-tts"]
+	path = kanti-tts
+	url = https://github.com/kantiai/kanti-tts.git

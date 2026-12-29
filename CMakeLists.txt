@@ -306,6 +306,34 @@ target_compile_options(amp-server-tgsb PRIVATE -O2 -w)
 target_include_directories(amp-server-tgsb PRIVATE TGSpeechBox/src TGSpeechBox/src/frontend)
 target_link_libraries(amp-server-tgsb -s ${CMAKE_DL_LIBS} pthread)
 
+# Kanti Tiny (Apache-2.0), another one, also as a program of its own. A copy of its engine
+# gets two changes, for the speed and the pitch (see src/kanti-render.c).
+set(KANTI_DIR ${CMAKE_CURRENT_BINARY_DIR}/kanti)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS kanti-tts/engine/kt.c)
+file(READ kanti-tts/engine/kt.c KANTI_KT)
+set(KANTI_LENGTHS "PF(13, encode(ids, L, dur));")
+set(KANTI_PITCH "= 200.0f * f_exp(lf")
+foreach(PART KANTI_LENGTHS KANTI_PITCH)
+  string(FIND "${KANTI_KT}" "${${PART}}" KANTI_AT)
+  if(KANTI_AT EQUAL -1)
+    message(FATAL_ERROR "kanti-tts/engine/kt.c has changed: there is no ${${PART}}")
+  endif()
+endforeach()
+string(REPLACE "${KANTI_LENGTHS}" "${KANTI_LENGTHS} amp_kanti_lengths(dur, L);" KANTI_KT "${KANTI_KT}")
+string(REPLACE "${KANTI_PITCH}" "= amp_kanti_pitch ${KANTI_PITCH}" KANTI_KT "${KANTI_KT}")
+string(REPLACE "= amp_kanti_pitch = " "= amp_kanti_pitch * " KANTI_KT "${KANTI_KT}")
+file(CONFIGURE OUTPUT ${KANTI_DIR}/kt.c @ONLY CONTENT "/* Changed for amp-server, see CMakeLists.txt */
+#include <stdint.h>
+extern float amp_kanti_pitch;
+void amp_kanti_lengths(uint8_t* len, int n);
+${KANTI_KT}")
+add_executable(amp-server-kanti src/kanti-render.c ${KANTI_DIR}/kt.c kanti-tts/engine/g2p.c)
+set_target_properties(amp-server-kanti PROPERTIES C_STANDARD 99)
+target_compile_definitions(amp-server-kanti PRIVATE KT_WEIGHTS="kt_weights.h")
+target_compile_options(amp-server-kanti PRIVATE -O3 -ffp-contract=off -w)
+target_include_directories(amp-server-kanti PRIVATE kanti-tts/engine)
+target_link_libraries(amp-server-kanti -s m)
+
 # The command that local scripts use to ask the server questions (like
 # "asterisk -rx" with app_rpt): amp-server-rx "rpt show variables <node>"
 add_executable(amp-server-rx amp-core/src/tools/amp-rx.cpp)

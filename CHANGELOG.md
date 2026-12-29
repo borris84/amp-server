@@ -2,6 +2,10 @@
 
 ## Unreleased (borris84 fork)
 
+* Speech: one more engine, **Kanti Tiny**, a small neural voice that comes with amp-server. Its speed and pitch can be 
+changed as with the others. It starts to speak while the rest is still being made, which matters on a Raspberry Pi Zero 2 W.
+* The courtesy tone after you key always plays, over whoever is talking on a linked node. Before, it was left out if
+somebody else was talking when you unkeyed.
 * The answer to a POKE ("are you there?") is the same as Asterisk's. Transceive (the Mac app) didn't take ours, so its 
 connect button stayed off for this node.
 * Text, key-up and other messages from nodes are acknowledged right away, and again when they are sent again. Without 
