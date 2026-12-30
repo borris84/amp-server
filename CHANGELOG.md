@@ -2,6 +2,11 @@
 
 ## Unreleased (borris84 fork)
 
+* **Audio processing**, after USBRadioPlus from rpt_advanced: equalizer, expander, AGC, de-esser, compressor, limiters and 
+a band-pass filter, set up separately for what the node hears and for what you hear from it (not its speech and tones). 
+It is a section of the configuration page that opens part by part, with presets and measurements. Off until you turn it on. 
+Changes are heard within a second or two, without a break in the audio.
+* For radios with flat audio: de-emphasis, pre-emphasis, and a PL filter (a high-pass filter, or a notch at your tone).
 * Speech: one more engine, **Kanti Tiny**, a small neural voice that comes with amp-server. Its speed and pitch can be 
 changed as with the others. It starts to speak while the rest is still being made, which matters on a Raspberry Pi Zero 2 W.
 * The courtesy tone after you key always plays, over whoever is talking on a linked node. Before, it was left out if

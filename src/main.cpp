@@ -62,6 +62,7 @@
 #endif
 #include "BridgeCall.h"
 #include "WebUi.h"
+#include "AudioProcessing.h"
 #include "ConfigPoller.h"
 #include "SignalIn.h"
 #include "SignalOut.h"
@@ -640,6 +641,10 @@ int main(int argc, const char** argv) {
     // What the receiver (or microphone) hears is never sent on over -2 dBFS. This is a 
     // protection: there is no setting for it on purpose.
     radio2.setCaptureLimiter(-2.0f);
+    // The audio processing: off until it is turned on
+    amp::AudioProcessing audio(true);
+    radio2.setAudio(&audio);
+    bridge10.setRadioAudio(&audio);
     // Less delay: the audio tick right after each block from the sound card, and the 
     // sound card kept playing, so that it doesn't have to start for each transmission
     const char* tickAlign = getenv("AMP_TICK_ALIGN");
@@ -708,6 +713,7 @@ int main(int argc, const char** argv) {
     webUi.setUiPWd(uiPwd);
     // The permanent links on the page, and its Disconnect All (as ilink 6)
     webUi.setActions(&nodeActions);
+    webUi.setAudio(&audio);
     webUi.setSpeech(amp::SpeechService::engines, 
         [](const json& settings, const string& text, string& err) {
             // (one at a time: this is a small computer)
@@ -784,6 +790,11 @@ int main(int argc, const char** argv) {
             }
         }
     );
+
+    cfgPoller.setAudioCb([&webUi, &audio](const json& cfg) {
+        webUi.setConfig(cfg);
+        audio.apply(cfg);
+    });
 
     // Setup a poller that looks at the bridge status and passes any updates
     // over to the web UI. We will get an event *AT LEAST* every 10 seconds.

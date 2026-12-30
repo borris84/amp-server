@@ -98,6 +98,21 @@ add_custom_command(
     DEPENDS ${RESOURCE3}
 )
 
+# The audio presets that come with the program
+set(RESOURCE4 "${CMAKE_CURRENT_SOURCE_DIR}/amp-core/www/audio-presets.json")
+set(OBJECT4 "${CMAKE_CURRENT_BINARY_DIR}/resource-amp-core-www-audio-presets-json.c")
+set(NAME4 "_amp_core_www_audio_presets_json")
+add_custom_command(
+    OUTPUT ${OBJECT4}
+    COMMAND xxd
+    ARGS 
+        -n ${NAME4}
+        -i 
+        ${RESOURCE4}
+        ${OBJECT4}
+    DEPENDS ${RESOURCE4}
+)
+
 # ----- amp-server ----------------------------------------------------------------
 
 add_executable(amp-server
@@ -120,6 +135,7 @@ add_executable(amp-server
   amp-core/src/WavArchive.cpp
   amp-core/src/SquelchTrim.cpp
   amp-core/src/NoiseReducer.cpp
+  amp-core/src/AudioProcessing.cpp
   amp-core/src/rnnoise/rnnoise-all.c
   amp-core/src/PlaybackQueue.cpp
   amp-core/src/AudioFile.cpp
@@ -223,6 +239,7 @@ add_executable(amp-server
   ${OBJECT1}
   ${OBJECT2}
   ${OBJECT3}
+  ${OBJECT4}
   # Audio clips
   amp-core/clips/resource_amp_core_clips_clip_0_raw.c
   amp-core/clips/resource_amp_core_clips_clip_0_end_raw.c
