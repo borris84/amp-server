@@ -284,9 +284,11 @@ int configHandler(Log& log, const json& cfg, WebUi& webUi, LineIAX2& iax2Channel
                     throw invalid_argument("echogain is missing/invalid");
                 float echoGainDb = std::stof(cfg["echogain"].get<std::string>());
 
-                // #### TODO: MAKE ECHO CONFIGURABLE
+                // duplexmode 1: the program plays what it hears, 2: the sound card does that itself
+                int hwSidetoneDb = 0;
+                getCfgString(cfg, "hwsidetonegain", [&hwSidetoneDb](const char* c) { hwSidetoneDb = atoi(c); });
                 rc = radio2.open(alsaCard, txMixASet, txMixBSet, rxMixerSet, duplexMode == 1,
-                    echoGainDb);
+                    echoGainDb, duplexMode == 2, hwSidetoneDb);
                 if (rc < 0) {
                     if (rc == -12)
                         log.error("Unable to open sound device, busy");

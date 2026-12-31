@@ -118,6 +118,9 @@ static const char* PUBLIC_USER = "radio";
 #define LINE_ID_SPEECH (20)
 
 static void sigHandler(int sig);
+static void stopHandler(int sig);
+// (for stopHandler())
+static LineUsb* stopRadio = nullptr;
 
 // These are potentially large structure, so keeping it off the stack
 static amp::BridgeCall callBank[MAX_CALLS];
@@ -638,6 +641,11 @@ int main(int argc, const char** argv) {
     LineUsb radio2(log, clock, router, 2, 1, LINE_ID_BRIDGE, Message::UNKNOWN_CALL_ID, 
         LINE_ID_SIGNAL_OUT, LINE_ID_IAX);
     router.addRoute(&radio2, 2);
+    // When the program is stopped in the middle of a transmission, the sound card must not go on 
+    // playing the microphone
+    stopRadio = &radio2;
+    signal(SIGTERM, stopHandler);
+    signal(SIGINT, stopHandler);
     // What the receiver (or microphone) hears is never sent on over -2 dBFS. This is a 
     // protection: there is no setting for it on purpose.
     radio2.setCaptureLimiter(-2.0f);
@@ -824,6 +832,12 @@ int main(int argc, const char** argv) {
     std::exit(0);
 }
 
+static void stopHandler(int sig) {
+    stopRadio->muteSidetone();
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
 /** 
  * A crash signal handler that displays stack information on stdout
  */
@@ -837,6 +851,8 @@ static void sigHandler(int sig) {
     backtrace_symbols_fd(array, size, STDERR_FILENO);
     fprintf(stderr, "\naddr2line -r ./amp-server -fC <addr>\n\n");
     fprintf(stderr, "=========================================================\n");
+    if (stopRadio)
+        stopRadio->muteSidetone();
     // Now do the regular thing
     signal(sig, SIG_DFL); 
     raise(sig);

@@ -2,6 +2,8 @@
 
 ## Unreleased (borris84 fork)
 
+* **Hardware sidetone**: with **Sidetone** set to "Enabled (Hardware)", the sound card itself plays your microphone (or 
+receiver) while carrier detect is active, and is muted when it ends. There is no delay. It has a gain of its own.
 * **Audio processing**, after USBRadioPlus from rpt_advanced: equalizer, expander, AGC, de-esser, compressor, limiters and 
 a band-pass filter, set up separately for what the node hears and for what you hear from it (not its speech and tones). 
 It is a section of the configuration page that opens part by part, with presets and measurements. Off until you turn it on. 

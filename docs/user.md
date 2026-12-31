@@ -643,6 +643,22 @@ The settings, in `/etc/amp-server.env`:
 - The log says when that happens: "The sound card ran out of audio". If you see it often, use a 
   higher number.
 
+# Sidetone
+
+With the sidetone on, you hear your own audio while you transmit (and a repeater repeats it). **Sidetone**, in the 
+Advanced Settings of the configuration page, has two ways of doing it:
+
+- **Enabled**: the program plays what it hears. It goes through noise reduction and audio processing, and is 
+  heard some time later. Its level is **Sidetone Gain (dB)**.
+- **Enabled (Hardware)**: the sound card plays its microphone input itself. The program only turns that on when carrier 
+  detect (COS) is active, and off when it ends. There is no delay, and it is the audio as it comes in: noise 
+  reduction, audio processing, the limiter and the trims don't change it, and DTMF digits are heard. Its level is
+  **Hardware Sidetone Gain**.
+
+The hang time, the courtesy tones and PTT are the same with both. The hardware sidetone needs a sound card with a 
+"Mic Playback Switch", which the usual C-Media ones have. If yours can't do it there is no gain to choose, and the log says 
+"no hardware sidetone". While it is on, amp-server sets that switch: don't use alsamixer for it.
+
 # Squelch Tail Trim
 
 If your receiver lets a burst of noise through when a signal goes away, **Squelch Tail Trim
