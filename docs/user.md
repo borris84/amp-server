@@ -605,6 +605,29 @@ to install this using sudo apt install pavucontrol.)
 * Find your USB audio device.
 * Select the "Off" profile on the drop-down menu.
 
+# Checking The Node
+
+When the node isn't registered or can't be called, this looks for the reason (as ASL3's `asl-node-auth-check`):
+
+    sudo amp-server --check
+
+Or press **Check This Node** on the configuration page (it looks at what is saved).
+
+It changes nothing, and takes some seconds. Each line is OK, Info, WARNING or ERROR, with what to do about it below. It looks at:
+
+* **The settings**: the node number and password, the sound card, carrier detect and PTT devices that aren't plugged in, and
+  mistakes in the configuration file, in `/etc/amp-server.env` and in the JSON files that it names.
+* **This computer**: whether amp-server runs (and is the installed version), whether it has the IAX port or another program
+  took it, the address that others see, over the web and over UDP (two different ones mean a shared address, CGNAT), and the clock.
+* **The node**: whether it is registered and what the registration server said, where other nodes find it (DNS), 
+  whether somebody else registers the same number, and whether other nodes can call it. For that AllStarLink's
+  test server (nodeprobe.allstarlink.org) sends it a few packets.
+
+The other options: `--node <node>` for only one node, `--json` for programs (the format is that of ASL's tool), and `--config <file>` for
+another file. The exit status is 0 (no errors; there can be warnings), 1 (errors) or 2 (it couldn't be done).
+
+`amp-server-rx "rpt show registrations"` shows only the registration.
+
 # Audio Delay (Jitter Buffer)
 
 The audio that comes in is held for a moment, so that packets that are late still get here in 

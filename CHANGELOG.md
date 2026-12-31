@@ -2,6 +2,9 @@
 
 ## Unreleased (borris84 fork)
 
+* **Node check**, as ASL3's asl-node-auth-check: **Check This Node** on the configuration page, or `sudo amp-server --check`. It 
+looks for mistakes in the settings, whether the node is registered, the address that others see, DNS, and whether other nodes 
+can call this one, and says what to do about what it finds. `amp-server-rx "rpt show registrations"` shows the registration.
 * **Hardware sidetone**: with **Sidetone** set to "Enabled (Hardware)", the sound card itself plays your microphone (or 
 receiver) while carrier detect is active, and is muted when it ends. There is no delay. It has a gain of its own.
 * **Audio processing**, after USBRadioPlus from rpt_advanced: equalizer, expander, AGC, de-esser, compressor, limiters and 

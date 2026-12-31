@@ -142,6 +142,8 @@ add_executable(amp-server
   amp-core/src/LineSDRC.cpp
   amp-core/src/IAX2FrameFull.cpp
   amp-core/src/IAX2Util.cpp
+  amp-core/src/NodeCheck.cpp
+  src/node-check.cpp
   amp-core/src/RegisterTask.cpp
   amp-core/src/StatsTask.cpp
   amp-core/src/ControlServer.cpp

@@ -56,6 +56,8 @@
 #include "LineSDRC.h"
 #include "Bridge.h"
 #include "NodeControl.h"
+#include "NodeCheck.h"
+#include "node-check.h"
 #include "StatsCounters.h"
 #ifdef AMP_ICECAST
 #include "StreamService.h"
@@ -121,6 +123,8 @@ static void sigHandler(int sig);
 static void stopHandler(int sig);
 // (for stopHandler())
 static LineUsb* stopRadio = nullptr;
+// What was there before it: the control socket's, which removes its file
+static void (*stopNext[2])(int) = { SIG_DFL, SIG_DFL };
 
 // These are potentially large structure, so keeping it off the stack
 static amp::BridgeCall callBank[MAX_CALLS];
@@ -169,6 +173,11 @@ static std::map<std::string, std::string> icecastSettings(const json& cfg) {
 #endif
 
 int main(int argc, const char** argv) {
+
+    // "amp-server --check": looks for problems, and ends
+    if (const int rc = amp::NodeCheck::commandLine(argc, argv, "config", [](const string& file) {
+        return amp::nodeCheckSetup(file, VERSION, false); }); rc >= 0)
+        return rc;
 
     // Name the thread
     amp::setThreadName("amp-server");
@@ -299,6 +308,13 @@ int main(int argc, const char** argv) {
     program.add_argument("--callnode")
         .help("Node to call immediately")
         .store_into(callNode);
+
+    // (done before this, see NodeCheck::commandLine())
+    program.add_argument("--check")
+        .help("Look for problems (settings, registration, address, can it be called) and end. "
+            "With --json, or --node and a number")
+        .default_value(false)
+        .implicit_value(true);
 
     try {
         program.parse_args(argc, argv);
@@ -644,8 +660,8 @@ int main(int argc, const char** argv) {
     // When the program is stopped in the middle of a transmission, the sound card must not go on 
     // playing the microphone
     stopRadio = &radio2;
-    signal(SIGTERM, stopHandler);
-    signal(SIGINT, stopHandler);
+    stopNext[0] = signal(SIGTERM, stopHandler);
+    stopNext[1] = signal(SIGINT, stopHandler);
     // What the receiver (or microphone) hears is never sent on over -2 dBFS. This is a 
     // protection: there is no setting for it on purpose.
     radio2.setCaptureLimiter(-2.0f);
@@ -722,6 +738,8 @@ int main(int argc, const char** argv) {
     // The permanent links on the page, and its Disconnect All (as ilink 6)
     webUi.setActions(&nodeActions);
     webUi.setAudio(&audio);
+    webUi.setNodeCheck([cfgFileName]() {
+        return amp::NodeCheck::toJson(amp::NodeCheck::run(amp::nodeCheckSetup(cfgFileName, VERSION, true))); });
     webUi.setSpeech(amp::SpeechService::engines, 
         [](const json& settings, const string& text, string& err) {
             // (one at a time: this is a small computer)
@@ -834,6 +852,10 @@ int main(int argc, const char** argv) {
 
 static void stopHandler(int sig) {
     stopRadio->muteSidetone();
+    void (*next)(int) = stopNext[sig == SIGTERM ? 0 : 1];
+    if (next != SIG_DFL && next != SIG_IGN && next != SIG_ERR)
+        // (it ends the program)
+        next(sig);
     signal(sig, SIG_DFL);
     raise(sig);
 }
