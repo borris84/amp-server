@@ -2,6 +2,8 @@
 
 ## Unreleased (borris84 fork)
 
+* App login (your call sign and AllStarLink password instead of a node number) works with ASL3 and other Asterisk nodes. 
+They refused the call with "No such context/extension", because it asked for the node in a way that only Ampersand understood.
 * **Node check**, as ASL3's asl-node-auth-check: **Check This Node** on the configuration page, or `sudo amp-server --check`. It 
 looks for mistakes in the settings, whether the node is registered, the address that others see, DNS, and whether other nodes 
 can call this one, and says what to do about what it finds. `amp-server-rx "rpt show registrations"` shows the registration.
